@@ -1,0 +1,122 @@
+# ApplicAid – Stipendien-Orientierung (Build 3)
+
+Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
+
+Seit Build 3 läuft das Tool lokal **und** auf Railway (privates GitHub-Repo, Basic Auth für die Testphase). Anleitung: [Deployment](#deployment-privates-github--railway).
+
+## Schnellstart (Mac)
+
+```bash
+cd ~/Desktop/"Fragebogen Website"
+bash start.sh
+```
+
+Dann im Browser öffnen:
+
+| Was | Adresse |
+|---|---|
+| Fragebogen | http://localhost:8000 |
+| Englisch direkt | http://localhost:8000/?lang=en |
+| Vorschau im Wix-iframe | http://localhost:8000/embed-test |
+| CSV-Export der Nutzungsdaten | http://localhost:8000/admin/export.csv?token=… (Token steht in `.env`) |
+
+Beim ersten Start legt `start.sh` Folgendes an:
+- eine virtuelle Umgebung `.venv` mit den Abhängigkeiten
+- eine `.env` mit zufälligem `ADMIN_TOKEN`
+- die Datenbank `data/usage.db`
+
+Voraussetzung ist Python 3.9 oder neuer (`python3 --version`).
+
+Tests: `bash test.sh`. Die JS-Tests laufen nur, wenn Node.js installiert ist.
+
+## Datenschutz – was wird gespeichert?
+
+| | Gespeichert? |
+|---|---|
+| Name, E-Mail, IP-Adresse, User-Agent | **Nein** (Server läuft mit `--no-access-log`, keine Spalten dafür) |
+| Cookies / localStorage | **Nein**. Eine Zufalls-ID pro Durchlauf liegt nur im Arbeitsspeicher der Seite. |
+| Zielgruppe (Art. 9 DSGVO) und Aufenthaltsstatus | **Nein**. Die Antworten verlassen den Browser nie. Der Server lehnt sie ab, und Hinweise, die darauf beruhen, werden nicht gezählt. |
+| Datum und **sekundengenauer Zeitstempel** (seit Build 2), Sprache, besuchte Fragen, Empfehlung, Klicks auf Angebote, Klick auf „Das hat mir geholfen“ (seit Build 3) | Ja |
+| Grobe Antworten (Bildungsphase, **Altersgruppe** statt Alter, Notenband, Anliegen …) | Ja, anonym |
+
+**Hinweis zum Zeitstempel (Build 2):** Wer weiß, wann eine bestimmte Person den Fragebogen ausgefüllt hat, kann deren Zeilen in der CSV wiederfinden. Die CSV deshalb nur intern weitergeben. Falls nötig, lässt sich der Zeitstempel später auf Stunden runden.
+
+Die Whitelist ergibt sich aus `track: true` in `content/questions.yaml` und wird **serverseitig** erzwungen. Die Inhaltsprüfung verhindert außerdem, dass eine öffentliche Hinweis- oder Regel-ID von einer privaten Frage abhängt. Sonst würde die gesendete ID die private Antwort verraten.
+
+## Inhalte pflegen (ohne Programmieren)
+
+Alle Texte und Regeln stehen in `content/`:
+
+| Datei | Inhalt |
+|---|---|
+| `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln |
+| `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt) und Hinweise (alle passenden werden gezeigt) |
+| `offers.yaml` | Beratung, Mentoring, Workshops: Texte, Links, Disclaimer |
+| `factsheets.yaml` | Quellen (Factsheets) mit optionalem direktem Link, sortiert nach Häufigkeit der Zitate |
+
+**Factsheet-Links nachtragen:** In `content/factsheets.yaml` bei `url:` den direkten Link eintragen. Die Liste ist nach Wichtigkeit sortiert, oben stehen die am häufigsten zitierten Factsheets. Mit Link wird die Quellenangabe im Fragebogen klickbar, ohne Link bleibt sie Text. Nach Änderungen an Quellenangaben `python -m app.factsheets` ausführen: Der Befehl zählt neu, sortiert neu und behält alle Links.
+
+Nach jeder Änderung `python -m app.content` ausführen, mit aktivierter `.venv` (`source .venv/bin/activate`). Der Befehl meldet verständlich, was nicht stimmt, zum Beispiel eine fehlende Übersetzung oder einen Tippfehler in einem Optionswert. Läuft `start.sh`, lädt der Server Änderungen automatisch neu.
+
+Texte mit `review: true` sind fachlich noch zu prüfen. Mit `SHOW_REVIEW_MARKERS=true` in `.env` werden sie in der Oberfläche gelb markiert.
+
+## Deployment (privates GitHub + Railway)
+
+### 1. Repo im privaten GitHub-Konto anlegen
+github.com/new → **Owner: dein Benutzername** (nicht die Organisation) → Name z. B. `applicaid-orientierung` → **Private** → *ohne* README/.gitignore/Lizenz → „Create repository“.
+
+### 2. Erster Upload (Terminal)
+```bash
+cd ~/Desktop/"Fragebogen Website"
+git init -b main
+git config user.name "Robert Moukabary"
+git config user.email "DEINE-PRIVATE@MAIL.DE"     # nur für dieses Repo
+git add .
+git status          # Kontrolle: KEINE .env, kein data/, keine .venv in der Liste
+git commit -m "Build 3: Railway-Deployment, Basic Auth, Geholfen-Button, Factsheet-Links"
+git remote add origin https://github.com/DEIN-BENUTZERNAME/applicaid-orientierung.git
+git push -u origin main
+```
+Fragt git nach einem Passwort: GitHub akzeptiert kein Konto-Passwort. Nimm stattdessen `gh auth login` (GitHub CLI) oder einen Personal Access Token (GitHub → Settings → Developer settings → Fine-grained tokens, nur dieses Repo, Contents: Read and write).
+
+### 3. Railway (Workspace „ApplicAid“, private Abrechnung)
+1. Oben links prüfen, dass der **ApplicAid-Workspace** aktiv ist → **New Project → Deploy from GitHub repo**.
+2. Railway-GitHub-App installieren bzw. anpassen: **dein persönliches Konto**, „Only select repositories“, nur dieses Repo.
+3. Im Service unter **Settings**:
+   - **Custom Start Command:** `python -m app.serve`
+   - **Healthcheck Path:** `/healthz`
+   - **Region:** EU (z. B. Amsterdam)
+4. **Volume** anlegen (⌘K → „Volume“ oder Rechtsklick auf die Projektfläche), an den Service hängen, **Mount Path:** `/data`. Ohne Volume gehen die Nutzungsdaten bei jedem Deploy verloren (Warnung im Log).
+5. **Variables:**
+   | Name | Wert |
+   |---|---|
+   | `ADMIN_TOKEN` | langer Zufallswert (mind. 16 Zeichen) |
+   | `BASIC_AUTH_USER` | z. B. `applicaid` |
+   | `BASIC_AUTH_PASSWORD` | starkes Passwort |
+   | `SHOW_REVIEW_MARKERS` | `true` während des Reviews, sonst `false` |
+6. **Settings → Networking → Generate Domain** → du bekommst eine `…up.railway.app`-Adresse.
+
+**Prüfen:** Adresse öffnen → Login-Abfrage erscheint · `…/healthz` zeigt `{"ok":true}` · CSV: `…/admin/export.csv?token=ADMIN_TOKEN`.
+
+Zufallswerte erzeugen: `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`
+
+### Spätere Änderungen
+```bash
+git add . && git commit -m "Build N: …" && git push
+```
+Railway baut und deployt danach automatisch. Lokal testen geht weiter mit `bash start.sh`. Lokale und Live-Daten bleiben getrennt.
+
+Hinweis: Railways frühere `railway.json`-Konfiguration ist abgekündigt. Start-Befehl, Healthcheck und Volume stehen deshalb in den Service-Settings und nicht in einer Datei. `Procfile` und `.python-version` liegen zusätzlich im Repo.
+
+## Aufbau
+
+```
+app/main.py       FastAPI: Seiten, /api/content, /api/event, /admin/export.csv
+app/content.py    lädt und prüft content/*.yaml (inkl. Datenschutzregeln)
+app/db.py         SQLite lokal (data/) bzw. auf dem Railway-Volume
+app/serve.py      Start auf Railway (liest PORT, keine Zugriffslogs)
+app/factsheets.py Zitate zählen und factsheets.yaml sortieren
+static/engine.js  Logik: Sichtbarkeit, Empfehlung, Hinweise, Tracking-Filter (Browser + Tests)
+static/app.js     Oberfläche
+tests/            pytest (API, Datenschutz, Inhalte) + node --test (Empfehlungslogik)
+```

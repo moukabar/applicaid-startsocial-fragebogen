@@ -1,0 +1,92 @@
+APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
+Letzte Aktualisierung: Build 3 (01.12.2026)
+
+==========================================================================
+STAND
+==========================================================================
+Build 3 – Live-Gang vorbereitet
+- Railway: Start über "python -m app.serve" (liest PORT), Healthcheck /healthz, Datenbank automatisch auf
+  dem Volume (RAILWAY_VOLUME_MOUNT_PATH), Warnung im Log ohne Volume. Procfile + .python-version (3.12).
+  railway.json bewusst nicht genutzt: Railways Config as Code ist abgekündigt (Stichtag 01.12.2026).
+- Basic Auth über BASIC_AUTH_USER/BASIC_AUTH_PASSWORD (beide leer = öffentlich), /healthz frei,
+  CSV-Export braucht zusätzlich ?token=.
+- Button "Das hat mir geholfen, keine weitere Hilfe benötigt." unten nach den Hinweisen; Ereignis
+  "helped" in der CSV (Messgröße für Meilenstein 1.3: Anfragen ohne Beratungstermin geklärt).
+- Factsheets: content/factsheets.yaml (26 Einträge mit fester Kennung), Quellen als sources: [kennung].
+  Mit direktem Link klickbar, ohne Link reiner Text (kein Ersatzlink). "python -m app.factsheets"
+  zählt Zitate, sortiert nach Häufigkeit, behält Links. Inhaltsprüfung meldet unbekannte Kennungen.
+- Bugfixes: Links in Hinweisen erschienen als Text (",https://…") → behoben (el() glättet vollständig).
+  Pfeile in Buttons rutschten auf dem Handy allein in eine neue Zeile → geschütztes Leerzeichen.
+- Kapitelangaben beim Ratgeber (z. B. "Kap. 2.2") entfallen in den Quellen.
+- Tests: 30 pytest-Tests (+12 neu), 16 Node-Tests.
+
+Build 2 – Zeitstempel
+- CSV hat neue Spalte "ts": sekundengenauer Zeitstempel, Berliner Ortszeit (JJJJ-MM-TT HH:MM:SS).
+- Datenbank wird additiv erweitert: Bestehende Build-1-Datenbanken bekommen die Spalte beim Start
+  automatisch, alte Zeilen bleiben erhalten (ts dort leer).
+- Tests: 19 pytest-Tests (+1 Migrationstest), 16 Node-Tests.
+
+Build 1 – Lokale Demo
+- Anonymer Fragebogen DE/EN mit 17 Fragen. Je nach Antworten sind 11–16 sichtbar.
+- Erklärtexte ("Was heißt das?") basieren auf dem Stipendienratgeber und den Factsheets.
+- Empfehlung: Beratung / Mentoring / Workshop 101 / Workshop Auswahlverfahren, jeweils mit Haupt- und optionaler Zweitempfehlung (11 Regeln + Standard).
+- 26 Hinweise, davon 8 privat, also nur auf Basis von Angaben, die im Browser bleiben.
+- Rechenhilfe für die verbleibende Regelstudienzeit (inkl. konsekutivem Master).
+- Anonyme Nutzungsdaten in SQLite, Export als CSV (Semikolon, Excel-tauglich).
+- Einbettung: iframe mit fester Höhe und internem Scrollen. Vorschau unter /embed-test.
+- Tests: 18 pytest-Tests, 16 Node-Tests (inkl. 20.000 Zufallsdurchläufe, alle Regeln erreichbar).
+
+Änderungen gegenüber dem alten Airtable-Formular
+- Entfallen: Name, E-Mail, Anrede, Termin, Freitext-Anliegen, Datenschutz-Einwilligung
+  (nicht mehr nötig, da keine personenbezogenen Daten gespeichert werden).
+- Die alte Frage "mehr als 4 Semester ein anderes Fach studiert?" ist ersetzt durch:
+  "Schon ein Studium abgeschlossen?" und "Fach gewechselt? Nach wie vielen Semestern?"
+- Neu: verbleibende Regelstudienzeit, Vollzeit/Teilzeit, Bildungsinländer-Nachfrage (privat),
+  Stand der Bewerbung, Frist, Art des Stipendiums.
+
+==========================================================================
+OFFENE PUNKTE
+==========================================================================
+Fachlich (Team ApplicAid)
+[ ] Texte mit "review: true" prüfen (Altersgrenzen, Fachwechsel-Regeln in questions.yaml/rules.yaml).
+[ ] Widerspruch Hanns-Seidel-Stiftung klären: "Grundlegende Informationen" nennt eine Altersgrenze
+    von 32 Jahren, "Förderung für Personen über 30" sagt "Keine Angabe". Bis zur Klärung
+    nennt das Tool für HSS keine Altersgrenze.
+[ ] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
+    und "alle Nicht-EU = Beratung".
+[ ] Direkte Drive-Links zu einzelnen Factsheets? Derzeit Verweis auf applicaid.org/angebot.
+[ ] Englische Texte gegenlesen lassen.
+[ ] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
+
+Datenschutz
+[ ] Konzept mit der Datenschutz-Ansprechperson abstimmen: Zufalls-ID nur im Arbeitsspeicher,
+    keine Cookies, keine IP. Gilt auch für Hinweis-IDs und Schritt-Ereignisse.
+[ ] Seit Build 2 sekundengenauer Zeitstempel (Wunsch "erstmal"): Wer den Ausfüllzeitpunkt einer Person
+    kennt, kann deren Zeilen zuordnen. Vor dem Livegang entscheiden: so lassen oder auf Stunden runden
+    (Änderung in app/db.py → now_ts).
+[ ] Datenschutzerklärung von applicaid.org um den Fragebogen ergänzen.
+[ ] Railway: Die Plattform selbst loggt IPs am Edge-Proxy. Klären, ob das in der Datenschutzerklärung
+    erwähnt werden muss.
+
+Technik (nächste Builds)
+[ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
+[ ] Factsheet-Links in content/factsheets.yaml nachtragen (oben = wichtigste).
+[ ] Inhaltliches Review → Build 4.
+[ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
+[ ] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool
+    in neuem Tab öffnet.
+[ ] Branding: offizielle ApplicAid-Farben und Logo (styles.css → :root Variablen).
+[ ] Rate-Limit für /api/event (derzeit nur Größenlimit 4 KB und Whitelist).
+[ ] Langfristig (Variante 1 aus der Abstimmung): Einstieg vor der Buchung, Übergabe an das
+    Beratungsformular.
+[ ] Optional: einfache Auswertung (Funnel, Empfehlungsverteilung) – aktuell bewusst nur CSV.
+
+==========================================================================
+NICHT AUTOMATISCH GETESTET (bitte manuell prüfen)
+==========================================================================
+- Bedienung mit Tastatur und Screenreader (Fokus springt bei jedem Schritt auf die Überschrift)
+- Darstellung auf echtem iPhone/Android und in Safari
+- Sprachwechsel mitten im Fragebogen
+- "Zurück" vom Ergebnis, Antwort ändern, erneut zum Ergebnis
+  (in Build 1 wird nur das erste "complete" pro Durchlauf gezählt)
+- Einbettung in die echte Wix-Seite (nur simuliert unter /embed-test)

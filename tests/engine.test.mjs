@@ -1,0 +1,186 @@
+// Build 1: Tests der Empfehlungslogik (static/engine.js) gegen die echten YAML-Inhalte.
+// Start: node --test tests/   (Python mit PyYAML muss verfügbar sein, z. B. aktivierte .venv)
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import {
+  evalCond, resolve, nextQuestion, route, matchHints, trackedAnswers, publicHintIds, remainingSemesters, bucket,
+} from "../static/engine.js";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const python = process.env.PYTHON || "python3";
+const content = JSON.parse(execFileSync(python, ["-c",
+  "import json,sys; sys.path.insert(0,'.'); from app.content import validate; print(json.dumps(validate().public_json()))"],
+  { cwd: root, encoding: "utf-8" }));
+const { questions, rules } = content;
+const named = rules.conditions;
+
+function run(answers) {
+  const clean = resolve(questions, answers, named).answers;
+  const rec = route(rules, clean);
+  const hints = matchHints(rules, clean).map((h) => h.id);
+  return { clean, rec, hints };
+}
+
+const base = {
+  phase: "bachelor", goal: "study_de", knows_scholarship: "yes_specific", which_scholarship: "bfw",
+  stage: "preparing", deadline: "6w_6m", age: 21, citizenship: "de", prior_degree: "no",
+  subject_change: "no", study_mode: "full_time", remaining_semesters: 5, grades: "good", engagement: "yes_regular",
+};
+
+test("konkretes Stipendium → Mentoring", () => {
+  const { rec, hints } = run(base);
+  assert.equal(rec.rule, "mentoring");
+  assert.equal(rec.primary, "mentoring");
+  assert.equal(rec.secondary, null);
+  assert.ok(hints.includes("deutschlandstipendium"));
+});
+
+test("Frist > 6 Monate → Mentoring + Grundlagen-Workshop", () => {
+  const { rec } = run({ ...base, deadline: "gt6m" });
+  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["mentoring_early", "mentoring", "workshop_basics"]);
+});
+
+test("Frist < 6 Wochen → Hinweis Frist", () => {
+  assert.ok(run({ ...base, deadline: "lt6w" }).hints.includes("deadline_soon"));
+});
+
+test("Auswahlgespräch → Auswahlverfahren-Workshop (+ Mentoring wenn Stipendium bekannt)", () => {
+  let r = run({ ...base, stage: "interview" }).rec;
+  assert.deepEqual([r.primary, r.secondary], ["workshop_selection", "mentoring"]);
+  r = run({ ...base, knows_scholarship: "some_ideas", stage: "interview" }).rec;
+  assert.deepEqual([r.primary, r.secondary], ["workshop_selection", "beratung"]);
+});
+
+test("Absage → Beratung + Hinweis", () => {
+  const { rec, hints } = run({ ...base, stage: "rejected" });
+  assert.equal(rec.primary, "beratung");
+  assert.ok(hints.includes("rejected"));
+});
+
+test("Zweitstudium ist Sonderfall → Beratung (+ Mentoring), kein Deutschlandstipendium-Tipp doppelt", () => {
+  const { rec, hints } = run({ ...base, prior_degree: "second" });
+  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["special_case_known", "beratung", "mentoring"]);
+  assert.ok(hints.includes("second_degree"));
+  assert.ok(!hints.includes("deutschlandstipendium"));
+});
+
+test("Sonderfälle: später Fachwechsel, Promotion, Ausland, Alter 35+, Teilzeit, Nicht-EU, Abschlussphase", () => {
+  const cases = [
+    { subject_change: "late" }, { subject_change: "in_master" }, { goal: "abroad" }, { goal: "phd" },
+    { age: 35 }, { study_mode: "part_time" }, { study_mode: "extra_occupational" },
+    { citizenship: "non_eu", resident: "yes" }, { citizenship: "non_eu", resident: "no" }, { remaining_semesters: 1 },
+  ];
+  for (const c of cases) {
+    const { rec } = run({ ...base, knows_scholarship: "no", ...c });
+    assert.equal(rec.rule, "special_case", JSON.stringify(c));
+    assert.equal(rec.primary, "beratung");
+  }
+});
+
+test("Alter 34 ist kein Sonderfall, bekommt aber den Ü30-Hinweis", () => {
+  const { rec, hints } = run({ ...base, age: 34 });
+  assert.equal(rec.rule, "mentoring");
+  assert.ok(hints.includes("age_30_plus"));
+});
+
+test("Schule ohne Plan → Grundlagen-Workshop + Schülerstipendien-Hinweis", () => {
+  const { rec, hints, clean } = run({ phase: "school", goal: "study_de", knows_scholarship: "no", age: 17, citizenship: "de", grades: "good", engagement: "no" });
+  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["early_school", "workshop_basics", "beratung"]);
+  assert.ok(hints.includes("school_programs") && hints.includes("engagement_broad"));
+  assert.ok(!("remaining_semesters" in clean));
+});
+
+test("Bei null starten → Workshop 101; Ziel klar, Stipendium offen → Beratung", () => {
+  assert.equal(run({ ...base, knows_scholarship: "no", goal: "unsure" }).rec.rule, "start_from_scratch");
+  const r = run({ ...base, knows_scholarship: "some_ideas", stage: "not_started" }).rec;
+  assert.deepEqual([r.rule, r.primary, r.secondary], ["find_scholarship", "beratung", "workshop_basics"]);
+});
+
+test("Private Angaben: nur private Hinweise, nie im Tracking", () => {
+  const answers = { ...base, citizenship: "non_eu", resident: "yes", target_group: ["first_gen", "careleaver"] };
+  const { clean, hints } = run(answers);
+  assert.ok(hints.includes("non_eu_resident") && !hints.includes("non_eu_international"));
+  assert.ok(hints.includes("tg_any") && hints.includes("tg_first_gen") && hints.includes("tg_careleaver"));
+  const all = matchHints(rules, clean);
+  const pub = publicHintIds(all);
+  assert.ok(!pub.some((h) => h.startsWith("tg_") || h.startsWith("non_eu")));
+  const tracked = trackedAnswers(questions, clean);
+  assert.ok(!("target_group" in tracked) && !("resident" in tracked));
+  assert.equal(tracked.age, "18-24");
+  assert.equal(tracked.remaining_semesters, "4-5");
+});
+
+test("Kind allein löst nur den Kind-Hinweis aus, nicht den Zielgruppen-Hinweis", () => {
+  const { hints } = run({ ...base, target_group: ["parent"] });
+  assert.ok(hints.includes("tg_parent") && !hints.includes("tg_any"));
+});
+
+test("Sichtbarkeit: abhängige Antworten verschwinden, wenn sich frühere Antworten ändern", () => {
+  const changed = { ...base, knows_scholarship: "no" };
+  const { answers: clean, visible } = resolve(questions, changed, named);
+  for (const id of ["which_scholarship", "stage", "deadline"]) {
+    assert.ok(!(id in clean), id);
+    assert.ok(!visible.some((q) => q.id === id), id);
+  }
+  assert.equal(nextQuestion(questions, changed, "knows_scholarship", named).id, "age");
+  assert.equal(nextQuestion(questions, base, null, named).id, "phase");
+});
+
+test("Bedingungen: unbeantwortet erfüllt keinen Vergleich, not kehrt um", () => {
+  assert.equal(evalCond({ q: "age", gte: 30 }, {}), false);
+  assert.equal(evalCond({ not: { q: "age", gte: 30 } }, {}), true);
+  assert.equal(evalCond({ q: "age", answered: true }, { age: 0 }), true);
+  assert.equal(evalCond({ q: "target_group", includes: "x" }, { target_group: [] }), false);
+});
+
+test("Rechenhilfe und Altersgruppen", () => {
+  assert.equal(remainingSemesters(6, 6, 4), 5); // Beispiel aus dem Factsheet
+  assert.equal(remainingSemesters(6, 1, 0), 6);
+  assert.equal(remainingSemesters(6, 9, 0), 0);
+  assert.equal(remainingSemesters("", 3, 0), null);
+  const age = questions.find((q) => q.id === "age");
+  assert.deepEqual([17, 18, 24, 25, 30, 35, 45, 80].map((a) => bucket(age, a)),
+    ["u18", "18-24", "18-24", "25-29", "30-34", "35-44", "45+", "45+"]);
+});
+
+test("Zufallsdurchläufe: jede Antwortkombination führt zu gültiger Empfehlung", () => {
+  const offers = new Set(Object.keys(content.offers.offers));
+  const seenRules = new Set();
+  // mulberry32: deterministischer, gut verteilter Zufall (reproduzierbare Tests)
+  let seed = 42;
+  const rnd = (n) => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let x = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return Math.floor((((x ^ (x >>> 14)) >>> 0) / 4294967296) * n);
+  };
+  for (let i = 0; i < 20000; i++) {
+    const answers = {};
+    let q = nextQuestion(questions, answers, null, named);
+    let guard = 0;
+    while (q && guard++ < 50) {
+      if (q.type === "single") {
+        if (!(q.optional && rnd(5) === 0)) answers[q.id] = String(q.options[rnd(q.options.length)].value);
+      } else if (q.type === "multi") {
+        const pick = q.options.filter(() => rnd(4) === 0).map((o) => o.value);
+        if (pick.length) answers[q.id] = pick;
+      } else if (!(q.optional && rnd(5) === 0)) {
+        answers[q.id] = q.min + rnd(q.max - q.min + 1);
+      }
+      q = nextQuestion(questions, answers, q.id, named);
+    }
+    assert.ok(guard < 50, "Endlosschleife im Fragenablauf");
+    const { rec, clean } = run(answers);
+    assert.ok(offers.has(rec.primary));
+    assert.ok(rec.secondary === null || offers.has(rec.secondary));
+    assert.notEqual(rec.primary, rec.secondary);
+    seenRules.add(rec.rule);
+    const tracked = trackedAnswers(questions, clean);
+    assert.ok(!("target_group" in tracked) && !("resident" in tracked));
+  }
+  const allRules = rules.routing.map((r) => r.id);
+  for (const r of allRules) assert.ok(seenRules.has(r), `Regel nie erreicht: ${r}`);
+});

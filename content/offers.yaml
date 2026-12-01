@@ -1,0 +1,73 @@
+# =============================================================================
+# ApplicAid Angebote – erscheinen auf der Ergebnisseite als Empfehlung
+# Build 1. Links zeigen bewusst auf die Infoseiten (nicht direkt aufs Anmeldeformular),
+# weil dort steht, was vor der Anmeldung zu lesen ist.
+# =============================================================================
+
+offers:
+  beratung:
+    title: { de: "Stipendienberatung", en: "Scholarship consultation" }
+    summary:
+      de: "30 Minuten per Zoom, kostenlos: Wir schauen gemeinsam, welche Stipendien zu dir passen, wie die Auswahl abläuft und wie realistisch deine Chancen sind. Unsere Berater:innen hatten selbst Stipendien."
+      en: "30 minutes on Zoom, free of charge: together we look at which scholarships suit you, how selection works and how realistic your chances are. Our advisors were scholarship holders themselves."
+    facts:
+      - { de: "30 Min. · Zoom · kostenlos", en: "30 min · Zoom · free" }
+      - { de: "Neue Termine mehrmals pro Woche", en: "New slots several times a week" }
+    cta: { de: "Beratungstermin finden", en: "Find a consultation slot" }
+    url: "https://www.applicaid.org/stipendienberatung"
+
+  mentoring:
+    title: { de: "1:1-Mentoring", en: "1:1 mentoring" }
+    summary:
+      de: "Eine Mentor:in, die genau dein Stipendium bekommen hat, begleitet dich etwa sechs Wochen durch die Bewerbung – Motivationsschreiben, Lebenslauf und Vorbereitung auf das Auswahlgespräch."
+      en: "A mentor who received exactly your scholarship supports you for about six weeks – motivation letter, CV and preparing for the interview."
+    facts:
+      - { de: "ca. 6 Wochen · 1:1 · kostenlos", en: "approx. 6 weeks · 1:1 · free" }
+      - { de: "700+ Mentor:innen, 200+ Stipendien", en: "700+ mentors, 200+ scholarships" }
+    cta: { de: "Zum Mentoring", en: "Go to mentoring" }
+    url: "https://www.applicaid.org/mentoring"
+
+  workshop_basics:
+    title: { de: "Workshop „Stipendien 101“", en: "Workshop 'Scholarships 101'" }
+    summary:
+      de: "Interaktiver Einstieg für alle mit wenig Erfahrung: Was sind Stipendien, wie finde ich passende und warum lohnt sich die Bewerbung?"
+      en: "Interactive introduction for anyone with little experience: what are scholarships, how do I find suitable ones and why is it worth applying?"
+    facts:
+      - { de: "Gruppe · interaktiv · kostenlos", en: "Group · interactive · free" }
+    cta: { de: "Workshop-Termine ansehen", en: "See workshop dates" }
+    url: "https://www.applicaid.org/workshops"
+
+  workshop_selection:
+    title: { de: "Workshop „Auswahlverfahren trainieren“", en: "Workshop 'Practising the selection process'" }
+    summary:
+      de: "Trainiere Einzelgespräch und Gruppendiskussion mit Trainer:innen, die selbst durch Auswahlverfahren gegangen sind."
+      en: "Practise interviews and group discussions with trainers who went through selection processes themselves."
+    facts:
+      - { de: "Gruppe · Übung · kostenlos", en: "Group · practice · free" }
+    cta: { de: "Workshop-Termine ansehen", en: "See workshop dates" }
+    url: "https://www.applicaid.org/workshops"
+
+# Immer auf der Ergebnisseite verlinkt
+resources:
+  - id: wissensspeicher
+    title: { de: "Wissensspeicher mit Factsheets", en: "Knowledge base with factsheets" }
+    text:
+      de: "Über 100 Factsheets zu Förderwerken, Fristen, Bewerbung und speziellen Lebenslagen."
+      en: "Over 100 factsheets on foundations, deadlines, applications and specific life situations (mostly in German)."
+    url: "https://www.applicaid.org/angebot"
+  - id: ratgeber
+    title: { de: "Großer Stipendienratgeber (PDF)", en: "Scholarship guide (PDF, German)" }
+    text:
+      de: "Von der Suche über Motivationsschreiben bis zum Auswahlgespräch."
+      en: "From searching to motivation letters to selection interviews."
+    url: "https://www.applicaid.org/angebot"
+
+contact:
+  email: "stipendienberatung@applicaid.org"
+  english_note:
+    de: ""
+    en: "Most ApplicAid pages are in German. Consultations are also possible in English – just choose English when you book."
+
+disclaimer:
+  de: "Allgemeine Orientierung ohne Gewähr – keine Finanz- oder Rechtsberatung. Bedingungen und Fristen der Stipendiengeber können sich jederzeit ändern; prüfe sie immer direkt beim jeweiligen Förderwerk."
+  en: "General guidance without guarantee – not financial or legal advice. Scholarship conditions and deadlines can change at any time; always check them directly with the provider."

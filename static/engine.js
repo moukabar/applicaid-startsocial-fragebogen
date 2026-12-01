@@ -1,0 +1,143 @@
+// =============================================================================
+// ApplicAid Orientierung – Logik (Build 1)
+// Reine Funktionen ohne DOM: Sichtbarkeit, Empfehlung, Hinweise, Tracking-Filter.
+// Wird im Browser UND in den Tests (node --test) genutzt.
+// =============================================================================
+
+/** Ist eine Antwort vorhanden? (leere Mehrfachauswahl zählt als unbeantwortet) */
+export function isAnswered(value) {
+  if (value === undefined || value === null || value === "") return false;
+  if (Array.isArray(value)) return value.length > 0;
+  return true;
+}
+
+/**
+ * Wertet eine Bedingung aus (siehe Kopf von content/questions.yaml).
+ * Unbeantwortete Fragen erfüllen keinen Vergleich – "not" kehrt das um.
+ */
+export function evalCond(cond, answers, named = {}, depth = 0) {
+  if (depth > 20) throw new Error("Bedingung zu tief verschachtelt");
+  if (!cond) return true;
+  if (cond.all) return cond.all.every((c) => evalCond(c, answers, named, depth + 1));
+  if (cond.any) return cond.any.some((c) => evalCond(c, answers, named, depth + 1));
+  if (cond.not) return !evalCond(cond.not, answers, named, depth + 1);
+  if (cond.ref) {
+    if (!(cond.ref in named)) throw new Error(`Unbekannte Bedingung: ${cond.ref}`);
+    return evalCond(named[cond.ref], answers, named, depth + 1);
+  }
+  const value = answers[cond.q];
+  const has = isAnswered(value);
+  if ("answered" in cond && has !== Boolean(cond.answered)) return false;
+  const compares = ["in", "includes", "gte", "lte"].some((k) => k in cond);
+  if (!compares) return true; // nur "answered" geprüft
+  if (!has) return false;
+  if ("in" in cond) {
+    if (Array.isArray(value)) return false;
+    if (!cond.in.map(String).includes(String(value))) return false;
+  }
+  if ("includes" in cond) {
+    if (!Array.isArray(value) || !value.map(String).includes(String(cond.includes))) return false;
+  }
+  if ("gte" in cond) {
+    if (typeof value !== "number" || !(value >= cond.gte)) return false;
+  }
+  if ("lte" in cond) {
+    if (typeof value !== "number" || !(value <= cond.lte)) return false;
+  }
+  return true;
+}
+
+/**
+ * Entfernt Antworten auf Fragen, die (nach Änderung früherer Antworten) nicht mehr
+ * sichtbar sind, und liefert die bereinigten Antworten + Liste sichtbarer Fragen.
+ */
+export function resolve(questions, answers, named = {}) {
+  const clean = {};
+  const visible = [];
+  for (const q of questions) {
+    if (evalCond(q.show_if, clean, named)) {
+      visible.push(q);
+      if (isAnswered(answers[q.id])) clean[q.id] = answers[q.id];
+    }
+  }
+  return { answers: clean, visible };
+}
+
+/** Nächste sichtbare Frage nach `currentId` (oder erste, wenn currentId null). */
+export function nextQuestion(questions, answers, currentId, named = {}) {
+  const { visible } = resolve(questions, answers, named);
+  if (currentId === null) return visible[0] || null;
+  const idx = visible.findIndex((q) => q.id === currentId);
+  return idx >= 0 ? visible[idx + 1] || null : null;
+}
+
+/** Empfehlung: erste passende Routing-Regel, sonst default. */
+export function route(rules, answers) {
+  const named = rules.conditions || {};
+  for (const r of rules.routing || []) {
+    if (evalCond(r.when, answers, named)) {
+      return { rule: r.id, primary: r.primary, secondary: r.secondary || null, reason: r.reason };
+    }
+  }
+  const d = rules.default;
+  return { rule: "default", primary: d.primary, secondary: d.secondary || null, reason: d.reason };
+}
+
+/** Alle passenden Hinweise in YAML-Reihenfolge. */
+export function matchHints(rules, answers) {
+  const named = rules.conditions || {};
+  return (rules.hints || []).filter((h) => evalCond(h.when, answers, named));
+}
+
+/** Zahl → Gruppe (z. B. Alter 27 → "25-29"). */
+export function bucket(question, value) {
+  if (typeof value !== "number") return null;
+  for (const b of question.track_buckets || []) {
+    if (value <= b.max) return String(b.value);
+  }
+  return null;
+}
+
+/**
+ * Nur das, was gespeichert werden darf: getrackte, sichtbare, beantwortete Fragen,
+ * Zahlen nur als Gruppe. Private Fragen (track: false) werden NIE übernommen.
+ */
+export function trackedAnswers(questions, answers) {
+  const out = {};
+  for (const q of questions) {
+    if (!q.track || q.private) continue;
+    const v = answers[q.id];
+    if (!isAnswered(v)) continue;
+    if (q.type === "number") {
+      const b = bucket(q, v);
+      if (b !== null) out[q.id] = b;
+    } else if (q.type === "single") {
+      out[q.id] = String(v);
+    }
+  }
+  return out;
+}
+
+/** Öffentliche Hinweis-IDs (private werden nie gesendet). */
+export function publicHintIds(hints) {
+  return hints.filter((h) => !h.private).map((h) => h.id);
+}
+
+/**
+ * Rechenhilfe Regelstudienzeit: verbleibende Semester inkl. aktuellem Semester
+ * plus geplanter konsekutiver Master. Beispiel: RSZ 6, im 6. Semester, Master 4 → 5.
+ */
+export function remainingSemesters(standardDuration, currentSemester, plannedMaster = 0) {
+  const rsz = Number(standardDuration);
+  const cur = Number(currentSemester);
+  const ma = Number(plannedMaster) || 0;
+  if (!Number.isFinite(rsz) || !Number.isFinite(cur) || rsz <= 0 || cur <= 0) return null;
+  return Math.max(0, rsz - cur + 1) + Math.max(0, ma);
+}
+
+/** Text in der gewünschten Sprache (Fallback: Deutsch). */
+export function t(obj, lang) {
+  if (obj === null || obj === undefined) return "";
+  if (typeof obj === "string") return obj;
+  return obj[lang] ?? obj.de ?? "";
+}

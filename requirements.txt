@@ -1,0 +1,6 @@
+# Build 1 – Laufzeit
+fastapi>=0.110
+uvicorn[standard]>=0.29
+sqlalchemy>=2.0
+pyyaml>=6.0
+python-dotenv>=1.0

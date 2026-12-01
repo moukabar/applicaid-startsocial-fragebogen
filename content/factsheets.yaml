@@ -1,0 +1,145 @@
+# =============================================================================
+# Factsheets – Quellen für Erklärtexte und Hinweise (Build 3)
+#
+# PFLEGE
+# - url: direkter Link auf das Factsheet (z. B. Google-Drive-Link aus dem Wissensspeicher).
+#   Leer lassen, wenn es keinen direkten Link gibt – dann bleibt die Quelle reiner Text.
+#   Bitte KEINE Ersatzlinks (Ordner, applicaid.org/angebot).
+# - zitiert: wird automatisch gezählt. Nach Änderungen an Quellenangaben ausführen:
+#       python -m app.factsheets
+#   Das sortiert die Liste neu (häufigste zuerst) und behält alle Links.
+# - Neues Factsheet: Eintrag mit neuer id ergänzen, dann in questions.yaml oder
+#   rules.yaml unter sources: [id] verwenden.
+# =============================================================================
+
+factsheets:
+
+  - id: ratgeber
+    title: "Großer Stipendienratgeber"
+    zitiert: 5
+    url: ""
+
+  - id: intl
+    title: "Scholarships for International Students"
+    zitiert: 5
+    url: ""
+
+  - id: fachwechsel
+    title: "Studienfachwechsel & Zweitstudium"
+    zitiert: 5
+    url: ""
+
+  - id: stipendienwuerdig
+    title: "Bin ich stipendienwürdig?"
+    zitiert: 4
+    url: ""
+
+  - id: master
+    title: "Master und Stipendium"
+    zitiert: 3
+    url: ""
+
+  - id: ehrenamt
+    title: "Ehrenamtliches Engagement"
+    zitiert: 2
+    url: ""
+
+  - id: ue30
+    title: "Förderung für Personen über 30 Jahren"
+    zitiert: 2
+    url: ""
+
+  - id: refugees
+    title: "Scholarships for Refugees"
+    zitiert: 2
+    url: ""
+
+  - id: abschlussphase
+    title: "Stipendien für die Abschlussphase – Ist es zu spät?"
+    zitiert: 2
+    url: ""
+
+  - id: teilzeit
+    title: "Teilzeitstudium und Stipendium"
+    zitiert: 2
+    url: ""
+
+  - id: promotion_allg
+    title: "Allgemeine Informationen Promotionsförderung"
+    zitiert: 1
+    url: ""
+
+  - id: bfirst
+    title: "B-First der Claussen-Simon-Stiftung"
+    zitiert: 1
+    url: ""
+
+  - id: nachteilsausgleich
+    title: "Begabtenförderungswerke: Nachteilsausgleich für Menschen mit chronischen Erkrankungen oder Behinderungen"
+    zitiert: 1
+    url: ""
+
+  - id: fristen_ausbildung
+    title: "Bewerbungsfristen der Begabtenförderwerke (Ausbildung)"
+    zitiert: 1
+    url: ""
+
+  - id: deutschlandstipendium
+    title: "Deutschlandstipendium"
+    zitiert: 1
+    url: ""
+
+  - id: azubi
+    title: "Förderung für Auszubildende"
+    zitiert: 1
+    url: ""
+
+  - id: careleaver
+    title: "Förderung für Careleaver"
+    zitiert: 1
+    url: ""
+
+  - id: bfw_grundlagen
+    title: "Grundlegende Informationen zu den 13 Begabtenförderungswerken"
+    zitiert: 1
+    url: ""
+
+  - id: promotion_ablauf
+    title: "Promotionsförderung Bewerbungsablauf"
+    zitiert: 1
+    url: ""
+
+  - id: readme
+    title: "READ ME – START HERE"
+    zitiert: 1
+    url: ""
+
+  - id: auslandssemester
+    title: "Stipendien für Auslandssemester"
+    zitiert: 1
+    url: ""
+
+  - id: chronisch
+    title: "Stipendien für Menschen mit chronischer Krankheit oder Behinderung"
+    zitiert: 1
+    url: ""
+
+  - id: kind
+    title: "Stipendien für Studierende mit Kind"
+    zitiert: 1
+    url: ""
+
+  - id: master_ausland
+    title: "Vollstipendien für ein Master im Ausland"
+    zitiert: 1
+    url: ""
+
+  - id: absage
+    title: "Was tun nach einer Absage"
+    zitiert: 1
+    url: ""
+
+  - id: schueler
+    title: "Übersicht Schüler:innen-Stipendien"
+    zitiert: 1
+    url: ""

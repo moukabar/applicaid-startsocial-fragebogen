@@ -1,0 +1,420 @@
+# =============================================================================
+# ApplicAid Orientierungs-Fragebogen – Empfehlungslogik und Hinweise
+# Build 1
+#
+# ROUTING: Die Regeln werden von oben nach unten geprüft – die ERSTE passende
+# Regel bestimmt Haupt- und (optional) Zweitempfehlung. Reihenfolge = Priorität.
+# HINWEISE: ALLE passenden Hinweise werden angezeigt (Reihenfolge wie hier).
+# Bedingungen: siehe Kopf von questions.yaml.
+# Unbeantwortete/übersprungene Fragen erfüllen keine Bedingung (außer in "not").
+# =============================================================================
+
+routing:
+
+  # 1) Auswahlgespräch steht an → Auswahlverfahren-Workshop (+ Mentoring, wenn Stipendium bekannt)
+  - id: interview_known
+    when:
+      all:
+        - { q: stage, in: [interview] }
+        - { q: knows_scholarship, in: [yes_specific] }
+    primary: workshop_selection
+    secondary: mentoring
+    reason:
+      de: "Dein Auswahlgespräch steht an. Im Workshop übst du Einzelgespräch und Gruppendiskussion – und eine Mentor:in mit demselben Stipendium kann dich gezielt vorbereiten."
+      en: "Your interview is coming up. In the workshop you practise interviews and group discussions – and a mentor with the same scholarship can prepare you specifically."
+
+  - id: interview
+    when: { q: stage, in: [interview] }
+    primary: workshop_selection
+    secondary: beratung
+    reason:
+      de: "Dein Auswahlgespräch steht an. Im Workshop übst du Einzelgespräch und Gruppendiskussion mit Leuten, die das selbst erlebt haben."
+      en: "Your interview is coming up. In the workshop you practise interviews and group discussions with people who've been through it."
+
+  # 2) Absage → Beratung (Alternativen und nächste Schritte)
+  - id: rejected
+    when: { q: stage, in: [rejected] }
+    primary: beratung
+    secondary: workshop_selection
+    reason:
+      de: "Eine Absage ist selten das Ende. In der Beratung schauen wir, ob eine erneute Bewerbung möglich ist und welche anderen Stipendien zu dir passen."
+      en: "A rejection is rarely the end. In a consultation we'll look at whether you can reapply and which other scholarships suit you."
+
+  # 3) Sonderfälle → Beratung (+ Mentoring, wenn Stipendium bekannt)
+  - id: special_case_known
+    when:
+      all:
+        - { ref: special_case }
+        - { q: knows_scholarship, in: [yes_specific] }
+    primary: beratung
+    secondary: mentoring
+    reason:
+      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die wir zuerst gemeinsam klären sollten – danach kann dich eine Mentor:in durch die Bewerbung begleiten."
+      en: "Your situation has some specifics (see pointers below) that we should clarify together first – after that a mentor can guide you through the application."
+
+  - id: special_case
+    when: { ref: special_case }
+    primary: beratung
+    secondary: workshop_basics
+    reason:
+      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten). In der Beratung klären wir, welche Stipendien für dich in Frage kommen."
+      en: "Your situation has some specifics (see pointers below). In a consultation we'll clarify which scholarships are open to you."
+
+  # 4) Bewerbung abgeschickt → schon mal fürs Auswahlverfahren üben
+  - id: submitted
+    when: { q: stage, in: [submitted] }
+    primary: workshop_selection
+    secondary: beratung
+    reason:
+      de: "Deine Bewerbung ist raus – nutze die Wartezeit, um dich auf ein mögliches Auswahlgespräch vorzubereiten."
+      en: "Your application is in – use the waiting time to prepare for a possible interview."
+
+  # 5) Konkretes Stipendium im Blick → Mentoring
+  - id: mentoring_early
+    when:
+      all:
+        - { q: knows_scholarship, in: [yes_specific] }
+        - { q: deadline, in: [gt6m] }
+    primary: mentoring
+    secondary: workshop_basics
+    reason:
+      de: "Du weißt, wohin du willst. Eine Mentor:in mit genau diesem Stipendium begleitet dich durch die Bewerbung. Bis dahin hast du noch Zeit – im Workshop kannst du dir vorher die Grundlagen holen."
+      en: "You know where you want to go. A mentor with exactly this scholarship will guide you through the application. You still have time – the workshop can give you the basics first."
+
+  - id: mentoring
+    when: { q: knows_scholarship, in: [yes_specific] }
+    primary: mentoring
+    reason:
+      de: "Du weißt, wohin du willst. Eine Mentor:in, die genau dieses Stipendium bekommen hat, begleitet dich durch die Bewerbung."
+      en: "You know where you want to go. A mentor who received exactly this scholarship will guide you through the application."
+
+  # 6) Frühe Phase / Schule → Grundlagen-Workshop
+  - id: early_school
+    when:
+      any:
+        - { q: phase, in: [school] }
+        - { q: goal, in: [school_apprentice] }
+    primary: workshop_basics
+    secondary: beratung
+    reason:
+      de: "Super, dass du dich so früh informierst! Im Workshop „Stipendien 101“ lernst du die Grundlagen – und in der Beratung schauen wir auf deine Möglichkeiten."
+      en: "Great that you're looking into this early! The 'Scholarships 101' workshop covers the basics – and in a consultation we'll look at your options."
+
+  - id: start_from_scratch
+    when:
+      all:
+        - { q: knows_scholarship, in: ["no"] }
+        - { q: goal, in: [unsure] }
+    primary: workshop_basics
+    secondary: beratung
+    reason:
+      de: "Du startest bei null – perfekt für den Workshop „Stipendien 101“. Danach klären wir in der Beratung, was konkret zu dir passt."
+      en: "You're starting from scratch – perfect for the 'Scholarships 101' workshop. Afterwards, a consultation helps clarify what fits you."
+
+  # 7) Ziel klar, aber Stipendium noch offen → Beratung
+  - id: find_scholarship
+    when: { q: knows_scholarship, in: ["no", some_ideas] }
+    primary: beratung
+    secondary: workshop_basics
+    reason:
+      de: "In der Beratung finden wir heraus, welche Stipendien zu deinem Profil passen und wie realistisch deine Chancen sind."
+      en: "In a consultation we'll find out which scholarships match your profile and how realistic your chances are."
+
+default:
+  primary: beratung
+  secondary: workshop_basics
+  reason:
+    de: "In der Beratung schauen wir gemeinsam, welche Stipendien zu dir passen."
+    en: "In a consultation we'll look together at which scholarships suit you."
+
+# Wiederverwendbare Bedingungen (in Regeln mit {ref: <name>} nutzbar)
+conditions:
+  special_case:
+    any:
+      - { q: prior_degree, in: [second] }
+      - { q: subject_change, in: [late, in_master] }
+      - { q: phase, in: [phd] }
+      - { q: goal, in: [phd, abroad] }
+      - { q: age, gte: 35 }
+      - { q: remaining_semesters, lte: 1 }
+      - { q: study_mode, in: [part_time, extra_occupational] }
+      # Build 1: alle Nicht-EU-Fälle → Beratung. Bewusst OHNE die private Frage "resident",
+      # damit die gesendete Empfehlung keine Rückschlüsse auf den Aufenthaltsstatus zulässt.
+      - { q: citizenship, in: [non_eu] }
+
+# =============================================================================
+# HINWEISE (alle passenden werden angezeigt)
+# private: true → basiert auf einer Angabe, die das Gerät nicht verlässt.
+# Die Hinweis-IDs (nicht die privaten) werden anonym mitgezählt.
+# =============================================================================
+hints:
+
+  - id: deadline_soon
+    when:
+      all:
+        - { q: deadline, in: [lt6w] }
+    title: { de: "Deine Frist ist bald", en: "Your deadline is soon" }
+    text:
+      de: "Das Mentoring dauert etwa sechs Wochen – melde dich so schnell wie möglich an. Frag parallel sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf."
+      en: "Mentoring takes about six weeks – sign up as soon as possible. In parallel, ask for reference letters right away: they need the longest lead time."
+    sources: [ratgeber]
+
+  - id: second_degree
+    when: { q: prior_degree, in: [second] }
+    title: { de: "Zweitstudium: Begabtenförderungswerke meist ausgeschlossen", en: "Second degree: the 13 foundations usually don't fund it" }
+    text:
+      de: "Die Begabtenförderungswerke fördern ein Zweitstudium grundsätzlich nicht; einzelne Ausnahmen orientieren sich an den BAföG-Regeln (z. B. Heinrich-Böll-Stiftung). **Das Deutschlandstipendium fördert dagegen auch ein Zweitstudium.** In der Beratung schauen wir, welche Wege dir offenstehen."
+      en: "The 13 scholarship foundations generally don't fund a second degree; individual exceptions follow the BAföG rules (e.g. Heinrich-Böll-Stiftung). **The Deutschlandstipendium does fund second degrees.** In a consultation we'll look at the options open to you."
+    links:
+      - { label: { de: "Deutschlandstipendium", en: "Deutschlandstipendium" }, url: "https://www.deutschlandstipendium.de" }
+    sources: [fachwechsel]
+
+  - id: subject_change_late
+    when: { q: subject_change, in: [late, in_master] }
+    title: { de: "Später Fachwechsel: Viele Förderwerke schließen das aus", en: "Late change of subject: many foundations exclude this" }
+    text:
+      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- und Hans-Böckler-Stiftung in der Regel nicht mehr. Studienstiftung und Cusanuswerk machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen – das klären wir am besten in der Beratung."
+      en: "After a change from the 4th semester or during the Master's, e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- and Hans-Böckler-Stiftung usually no longer fund you. Studienstiftung and Cusanuswerk make exceptions for an 'unavoidable reason' under § 7(3) BAföG. The Deutschlandstipendium and other foundations may still fit – best clarified in a consultation."
+    sources: [fachwechsel]
+    review: true
+
+  - id: subject_change_mid
+    when: { q: subject_change, in: [mid] }
+    title: { de: "Fachwechsel nach 3 Semestern: je nach Förderwerk unterschiedlich", en: "Change after 3 semesters: depends on the foundation" }
+    text:
+      de: "Einige Förderwerke ziehen die Grenze früh: Die Stiftung der deutschen Wirtschaft fördert nach einem Wechsel nach mehr als zwei Semestern nicht mehr, Friedrich-Ebert- und Friedrich-Naumann-Stiftung nach dem dritten Semester. Prüfe die Regeln deines Wunsch-Förderwerks genau."
+      en: "Some foundations draw the line early: Stiftung der deutschen Wirtschaft doesn't fund you after a change after more than two semesters, Friedrich-Ebert- and Friedrich-Naumann-Stiftung after the third semester. Check the rules of your preferred foundation carefully."
+    sources: [fachwechsel]
+    review: true
+
+  - id: few_semesters_left
+    when:
+      all:
+        - { q: remaining_semesters, gte: 2 }
+        - { q: remaining_semesters, lte: 3 }
+    title: { de: "Nur noch wenige Semester: Die Auswahl wird kleiner", en: "Only a few semesters left: fewer options" }
+    text:
+      de: "Viele Förderwerke verlangen bei der Bewerbung noch mehrere Semester Regelstudienzeit – die Konrad-Adenauer-Stiftung und die Stiftung der deutschen Wirtschaft z. B. mindestens vier. Ein direkt anschließender Master zählt mit. Bewirb dich möglichst bald."
+      en: "Many foundations require several semesters of standard study time to be left when you apply – Konrad-Adenauer-Stiftung and Stiftung der deutschen Wirtschaft, for example, at least four. A Master's that follows directly counts too. Apply as soon as possible."
+    sources: [master]
+
+  - id: final_phase
+    when: { q: remaining_semesters, lte: 1 }
+    title: { de: "Abschlussphase: Es wird eng – aber es gibt Optionen", en: "Final phase: time is tight – but there are options" }
+    text:
+      de: "Die Begabtenförderungswerke verlangen meist noch 2–5 Semester Regelstudienzeit. Planst du direkt einen Master? Dann zählt er mit. Sonst kommen z. B. die Studienabschlusshilfe deines Studierendenwerks, der KfW-Studienkredit oder bedarfsorientierte Stiftungen wie die Arthur-Pfungst-Stiftung (Bewerbung jederzeit) in Frage."
+      en: "The foundations usually require 2–5 semesters of standard study time to be left. Planning a Master's right afterwards? Then it counts. Otherwise, options include your student services' completion grant ('Studienabschlusshilfe'), the KfW student loan or need-based foundations such as the Arthur-Pfungst-Stiftung (apply any time)."
+    sources: [abschlussphase]
+
+  - id: master_timing
+    when:
+      any:
+        - { q: phase, in: [master] }
+        - { q: prior_degree, in: [consecutive] }
+    title: { de: "Master: Das Timing ist entscheidend", en: "Master's: timing is crucial" }
+    text:
+      de: "Bei vielen Förderwerken musst du dich vor oder ganz zu Beginn des Masters bewerben: bei der Studienstiftung spätestens im 1. Fachsemester, bei der Heinrich-Böll-Stiftung ein halbes Jahr vor Masterbeginn, beim Ernst Ludwig Ehrlich Studienwerk vor Studienbeginn. Bei Villigst ist eine Förderung nur für den Master nicht möglich. Plane deshalb früh."
+      en: "Many foundations require you to apply before or right at the start of your Master's: Studienstiftung in the 1st semester at the latest, Heinrich-Böll-Stiftung six months before the Master's starts, Ernst Ludwig Ehrlich Studienwerk before it starts. Villigst doesn't offer funding for the Master's alone. So plan early."
+    sources: [master]
+
+  - id: part_time
+    when: { q: study_mode, in: [part_time, extra_occupational] }
+    title: { de: "Teilzeit oder berufsbegleitend: andere Programme passen", en: "Part-time or work-integrated: other programmes fit" }
+    text:
+      de: "Die Begabtenförderungswerke fördern kein Teilzeitstudium. Infrage kommen z. B. das Deutschlandstipendium sowie das Aufstiegsstipendium (für Berufserfahrene mit Ausbildung) und das Weiterbildungsstipendium der SBB."
+      en: "The 13 foundations don't fund part-time studies. Options include the Deutschlandstipendium as well as the SBB's 'Aufstiegsstipendium' (for people with vocational training and work experience) and 'Weiterbildungsstipendium'."
+    links:
+      - { label: { de: "Aufstiegsstipendium (SBB)", en: "Aufstiegsstipendium (SBB)" }, url: "https://www.sbb-stipendien.de/aufstiegsstipendium" }
+      - { label: { de: "Weiterbildungsstipendium (SBB)", en: "Weiterbildungsstipendium (SBB)" }, url: "https://www.sbb-stipendien.de/weiterbildungsstipendium" }
+    sources: [teilzeit]
+
+  - id: age_30_plus
+    when: { q: age, gte: 30 }
+    title: { de: "Ab 30: Stipendien sind weiterhin möglich", en: "30+: scholarships are still possible" }
+    text:
+      de: "Die meisten Begabtenförderungswerke haben keine feste Altersgrenze, erwarten aber oft eine Begründung, warum du (jetzt) studierst. Feste Grenzen gibt es z. B. bei der Konrad-Adenauer-Stiftung (35 bei Förderbeginn) und der Hans-Böckler-Stiftung (45 bei Ausbildungsbeginn); Villigst verlangt ab 35 einen Sonderantrag. Für Berufserfahrene gibt es das Aufstiegsstipendium, und BAföG ist inzwischen bis 45 möglich."
+      en: "Most of the 13 foundations have no fixed age limit but often expect you to explain why you're studying (now). Fixed limits exist e.g. at Konrad-Adenauer-Stiftung (35 when funding starts) and Hans-Böckler-Stiftung (45 when studies start); Villigst requires a special application from 35. The 'Aufstiegsstipendium' is aimed at people with work experience, and BAföG is now possible up to 45."
+    sources: [ue30]
+    review: true
+
+  - id: citizenship_eu
+    when: { q: citizenship, in: [eu] }
+    title: { de: "EU-Staatsangehörigkeit: gleicher Zugang", en: "EU citizenship: same access" }
+    text:
+      de: "Mit einer EU-Staatsangehörigkeit giltst du als Bildungsinländer:in und kannst dich grundsätzlich bei allen 13 Begabtenförderungswerken bewerben – im Bachelor, Master und für die Promotion."
+      en: "With EU citizenship you count as a 'Bildungsinländer' and can generally apply to all 13 foundations – for Bachelor's, Master's and PhD."
+    sources: [intl]
+
+  - id: non_eu_resident
+    private: true
+    when:
+      all:
+        - { q: citizenship, in: [non_eu] }
+        - { q: resident, in: ["yes"] }
+    title: { de: "Du giltst wahrscheinlich als Bildungsinländer:in", en: "You probably count as a 'Bildungsinländer'" }
+    text:
+      de: "Dann stehen dir die Begabtenförderungswerke grundsätzlich wie deutschen Studierenden offen (§ 8 BAföG). Prüfe die genauen Voraussetzungen beim jeweiligen Förderwerk."
+      en: "Then the 13 foundations are generally open to you as they are to German students (§ 8 BAföG). Check the exact requirements with each foundation."
+    sources: [intl]
+
+  - id: non_eu_international
+    private: true   # hängt von der privaten Frage "resident" ab → ID wird nie gesendet
+    when:
+      all:
+        - { q: citizenship, in: [non_eu] }
+        - { not: { q: resident, in: ["yes"] } }
+    title: { de: "Internationale Studierende: meist erst ab dem Master", en: "International students: usually from the Master's on" }
+    text:
+      de: "Wer nicht als Bildungsinländer:in gilt, bewirbt sich über die sogenannte Ausländerförderung. Die meisten Begabtenförderungswerke fördern dann erst im Master – Ausnahmen für den Bachelor gibt es bei der Friedrich-Ebert- und der Hanns-Seidel-Stiftung. Wichtige Anlaufstelle ist außerdem der DAAD. Meist werden gute Deutschkenntnisse (oft B2) erwartet; bei englischsprachigen Studiengängen gibt es Ausnahmen."
+      en: "If you don't count as a 'Bildungsinländer', you apply via the so-called 'Ausländerförderung'. Most foundations then only fund the Master's – exceptions for Bachelor's students exist at Friedrich-Ebert- and Hanns-Seidel-Stiftung. The DAAD is another key point of contact. Good German skills (often B2) are usually expected; exceptions exist for English-taught programmes."
+    links:
+      - { label: { de: "DAAD Stipendiendatenbank", en: "DAAD scholarship database" }, url: "https://www.daad.de/de/studieren-und-forschen-in-deutschland/stipendien-finden/" }
+    sources: [intl]
+
+  - id: school_programs
+    when: { q: phase, in: [school] }
+    title: { de: "Schon in der Schule gibt es Stipendien", en: "There are scholarships for school students too" }
+    text:
+      de: "Zum Beispiel das START-Stipendium (ab Klasse 9), das Deutsche Schülerstipendium der Roland Berger Stiftung (nur an Partnerschulen), „grips gewinnt“ der Joachim Herz Stiftung (ab Klasse 8, in einigen Bundesländern) oder Landesprogramme wie „Talent im Land“. Voraussetzungen und Fristen unterscheiden sich – einen Überblick gibt es im Wissensspeicher."
+      en: "For example the START scholarship (from year 9), the Roland Berger Foundation's German school scholarship (partner schools only), Joachim Herz Foundation's 'grips gewinnt' (from year 8, in some federal states) or state programmes like 'Talent im Land'. Requirements and deadlines differ – the knowledge base has an overview."
+    sources: [schueler]
+
+  - id: apprenticeship
+    when: { q: phase, in: [apprenticeship] }
+    title: { de: "Förderung in und nach der Ausbildung", en: "Support during and after vocational training" }
+    text:
+      de: "Mehrere Begabtenförderungswerke haben eigene Programme für Auszubildende, meist für das 1. Ausbildungsjahr, mit Fristen im Frühling oder Sommer. Nach der Ausbildung kommen das Weiterbildungsstipendium und – wenn du mit Berufserfahrung studieren willst – das Aufstiegsstipendium der SBB in Frage."
+      en: "Several foundations have their own programmes for apprentices, usually in the 1st year of training, with deadlines in spring or summer. After your training, the SBB's 'Weiterbildungsstipendium' and – if you want to study with work experience – 'Aufstiegsstipendium' may fit."
+    links:
+      - { label: { de: "Aufstiegsstipendium (SBB)", en: "Aufstiegsstipendium (SBB)" }, url: "https://www.sbb-stipendien.de/aufstiegsstipendium" }
+    sources: [azubi, fristen_ausbildung]
+
+  - id: phd
+    when:
+      any:
+        - { q: phase, in: [phd] }
+        - { q: goal, in: [phd] }
+    title: { de: "Promotionsförderung", en: "PhD funding" }
+    text:
+      de: "Alle 13 Begabtenförderungswerke vergeben auch Promotionsstipendien; dazu kommen Landesgraduiertenförderung und fachspezifische Stiftungen. Meist brauchst du die Zulassung zur Promotion, die Unterstützung deiner Betreuung und ein Exposé. Das Auswahlverfahren dauert oft vier bis sechs Monate – plane genug Vorlauf ein."
+      en: "All 13 foundations also offer PhD scholarships; there's also state graduate funding and subject-specific foundations. You usually need admission to doctoral studies, your supervisor's support and a research proposal. Selection often takes four to six months – plan enough lead time."
+    sources: [promotion_allg, promotion_ablauf]
+
+  - id: abroad
+    when: { q: goal, in: [abroad] }
+    title: { de: "Ins Ausland", en: "Going abroad" }
+    text:
+      de: "Für Auslandssemester und -praktika kommen v. a. Erasmus+, der DAAD und Auslands-BAföG in Frage – Auslands-BAföG oft auch dann, wenn du im Inland kein BAföG bekommst. Wer schon bei einem Begabtenförderungswerk ist, kann dort Auslandsförderung beantragen. Für einen ganzen Master im Ausland gibt es auch Vollstipendien."
+      en: "For a semester or internship abroad, the main options are Erasmus+, the DAAD and 'Auslands-BAföG' – often even if you don't get BAföG in Germany. Existing scholarship holders can apply for funding abroad through their foundation. For a full Master's abroad there are also full scholarships."
+    links:
+      - { label: { de: "DAAD – Stipendien fürs Ausland", en: "DAAD – scholarships for going abroad" }, url: "https://www.daad.de/de/studieren-und-forschen-im-ausland/stipendien-finden/" }
+    sources: [auslandssemester, master_ausland]
+
+  - id: rejected
+    when: { q: stage, in: [rejected] }
+    title: { de: "Nach einer Absage", en: "After a rejection" }
+    text:
+      de: "Eine Absage ist selten ein Urteil über dich – über Bewerbungen entscheiden Ausschüsse im Vergleich vieler Kandidat:innen. Viele Stiftungen erlauben eine erneute Bewerbung, solange du formal noch passt. Hilfreich: um Feedback bitten, Unterlagen überarbeiten, dich parallel bei mehreren passenden (auch kleineren) Stiftungen bewerben – und dranbleiben."
+      en: "A rejection is rarely a verdict on you – committees compare many candidates. Many foundations allow you to reapply as long as you still meet the formal criteria. Helpful: ask for feedback, revise your documents, apply to several suitable (also smaller) foundations in parallel – and keep going."
+    sources: [absage]
+
+  - id: grades_context
+    when: { q: grades, in: [satisfactory] }
+    title: { de: "Deine Noten sind kein Ausschlusskriterium", en: "Your grades don't rule you out" }
+    text:
+      de: "Noten sind ein Kriterium unter vielen. Wer schwierige Umstände meistert, zeigt Leistung auch jenseits der Note – erkläre solche Hintergründe in Lebenslauf und Motivationsschreiben. In der Beratung finden wir Stipendien, bei denen andere Kriterien stärker zählen."
+      en: "Grades are one criterion among many. If you're managing difficult circumstances, that shows achievement beyond grades – explain such background in your CV and motivation letter. In a consultation we'll find scholarships where other criteria count more."
+    sources: [ratgeber, stipendienwuerdig]
+
+  - id: engagement_broad
+    when: { q: engagement, in: [unsure, "no"] }
+    title: { de: "Engagement ist breiter, als viele denken", en: "Engagement is broader than many think" }
+    text:
+      de: "Auch Nachhilfe, die Pflege von Angehörigen, Übersetzen bei Behördengängen, Training im Sportverein oder Musikunterricht zählen. Nicht jedes Stipendium setzt Engagement voraus. Die Checkliste im Wissensspeicher hilft dir, deine Tätigkeiten zu finden."
+      en: "Tutoring, caring for relatives, translating at public offices, coaching at a sports club or teaching music all count. Not every scholarship requires engagement. The checklist in the knowledge base helps you identify your activities."
+    sources: [ehrenamt]
+
+  - id: deutschlandstipendium
+    when:
+      all:
+        - { q: phase, in: [pre_study, bachelor, master, state_exam] }
+        - { not: { q: which_scholarship, in: [deutschlandstipendium] } }
+        - { not: { q: prior_degree, in: [second] } }
+        - { not: { q: study_mode, in: [part_time, extra_occupational] } }
+    title: { de: "Tipp: Deutschlandstipendium", en: "Tip: Deutschlandstipendium" }
+    text:
+      de: "Es wird direkt über deine Hochschule vergeben, ist unabhängig vom Einkommen deiner Eltern und mit BAföG kombinierbar. Auch Studienanfänger:innen und Studierende aller Nationalitäten können sich bewerben. Fristen legt jede Hochschule selbst fest – schau auf ihrer Website."
+      en: "It's awarded directly by your university, independent of your parents' income, and can be combined with BAföG. First-year students and students of all nationalities can apply. Each university sets its own deadlines – check its website."
+    links:
+      - { label: { de: "Deutschlandstipendium", en: "Deutschlandstipendium" }, url: "https://www.deutschlandstipendium.de" }
+    sources: [deutschlandstipendium]
+
+  # ---- Hinweise auf Basis der Zielgruppen-Frage (verlassen das Gerät nie) ----
+
+  - id: tg_any
+    private: true
+    when:
+      any:
+        - { q: target_group, includes: first_gen }
+        - { q: target_group, includes: migration }
+        - { q: target_group, includes: bipoc }
+        - { q: target_group, includes: refugee }
+        - { q: target_group, includes: low_income }
+        - { q: target_group, includes: health }
+        - { q: target_group, includes: careleaver }
+        - { q: target_group, includes: other_hurdles }
+    title: { de: "Genau dafür gibt es ApplicAid", en: "This is exactly what ApplicAid is for" }
+    text:
+      de: "Viele Förderwerke suchen ausdrücklich Menschen, deren Weg nicht selbstverständlich war. Durchhaltevermögen, Eigeninitiative und eine klare Motivation sind Stärken, die du in deiner Bewerbung zeigen kannst. Du musst dabei nichts offenlegen, was du nicht möchtest."
+      en: "Many foundations explicitly look for people whose path wasn't a given. Perseverance, initiative and clear motivation are strengths you can show in your application. You don't have to disclose anything you don't want to."
+    sources: [stipendienwuerdig]
+
+  - id: tg_first_gen
+    private: true
+    when: { q: target_group, includes: first_gen }
+    title: { de: "Erste:r in der Familie an der Hochschule", en: "First in your family at university" }
+    text:
+      de: "Einige Förderwerke legen darauf besonderen Wert, z. B. die Friedrich-Ebert-, die Hans-Böckler- und die Rosa-Luxemburg-Stiftung. Speziell für Erstakademiker:innen im Bachelor oder Staatsexamen (bis zum 2. Fachsemester) gibt es B-First der Claussen-Simon-Stiftung."
+      en: "Some foundations place particular value on this, e.g. Friedrich-Ebert-, Hans-Böckler- and Rosa-Luxemburg-Stiftung. Specifically for first-generation students in a Bachelor's or state exam programme (up to the 2nd semester) there's B-First by the Claussen-Simon-Stiftung."
+    sources: [bfw_grundlagen, bfirst]
+
+  - id: tg_careleaver
+    private: true
+    when: { q: target_group, includes: careleaver }
+    title: { de: "Für Careleaver", en: "For care leavers" }
+    text:
+      de: "Du kannst dich auf alle gängigen Stipendien bewerben. Beim BAföG kannst du mit Formblatt 8 eine Vorausleistung beantragen – ein möglicher Kontakt zu deinen Eltern läuft dann ausschließlich über das BAföG-Amt. Für Auslandsaufenthalte gibt es „Careleaver Weltweit“, Vernetzung bietet der Careleaver e. V."
+      en: "You can apply for all common scholarships. For BAföG, you can apply for an advance payment using form 8 – any contact with your parents is then handled solely by the BAföG office. 'Careleaver Weltweit' supports time abroad, and Careleaver e. V. offers a network."
+    links:
+      - { label: { de: "Careleaver Weltweit", en: "Careleaver Weltweit" }, url: "https://www.kreuzberger-kinderstiftung.de/stipendien/careleaver-weltweit/" }
+      - { label: { de: "Careleaver e. V.", en: "Careleaver e. V." }, url: "https://careleaver.de" }
+    sources: [careleaver]
+
+  - id: tg_health
+    private: true
+    when: { q: target_group, includes: health }
+    title: { de: "Nachteilsausgleich und spezielle Programme", en: "Accommodations and dedicated programmes" }
+    text:
+      de: "Eine Erkrankung oder Beeinträchtigung ist kein Ausschlusskriterium. Viele Förderwerke ermöglichen auf Anfrage Nachteilsausgleiche (z. B. mehr Zeit, angepasste Auswahlformate) und haben eigene Ansprechpersonen – meist mit Nachweis wie einem Attest. Daneben gibt es spezielle Stipendienprogramme."
+      en: "An illness or impairment doesn't rule you out. Many foundations offer accommodations on request (e.g. more time, adapted selection formats) and have dedicated contacts – usually with proof such as a medical certificate. There are also dedicated scholarship programmes."
+    links:
+      - { label: { de: "stipendiumplus.de", en: "stipendiumplus.de" }, url: "https://www.stipendiumplus.de" }
+    sources: [chronisch, nachteilsausgleich]
+
+  - id: tg_refugee
+    private: true
+    when: { q: target_group, includes: refugee }
+    title: { de: "Mit Fluchterfahrung", en: "With refugee experience" }
+    text:
+      de: "Dein Aufenthaltsstatus bestimmt, welche Förderung offensteht: Mit anerkanntem Schutzstatus (Asyl, Flüchtlingsschutz, subsidiärer Schutz) giltst du in der Regel als Bildungsinländer:in. Außerdem gibt es spezielle Programme – siehe das englische Factsheet „Scholarships for Refugees“ im Wissensspeicher."
+      en: "Your residence status determines which funding is open to you: with recognised protection status (asylum, refugee status, subsidiary protection) you usually count as a 'Bildungsinländer'. There are also dedicated programmes – see the factsheet 'Scholarships for Refugees' in the knowledge base."
+    sources: [refugees]
+
+  - id: tg_parent
+    private: true
+    when: { q: target_group, includes: parent }
+    title: { de: "Studieren mit Kind", en: "Studying with a child" }
+    text:
+      de: "Kind und Stipendium schließen sich nicht aus: Die Begabtenförderungswerke zahlen zusätzliche Zuschläge und können die Förderdauer verlängern. Die Zuschläge musst du meist aktiv beantragen. Kleinere Stipendien gibt es oft über das Studierendenwerk oder das Gleichstellungsbüro deiner Hochschule."
+      en: "A child and a scholarship aren't mutually exclusive: the foundations pay additional allowances and can extend the funding period. You usually need to apply for the allowances. Smaller grants are often available via student services or your university's equal opportunities office."
+    sources: [kind]

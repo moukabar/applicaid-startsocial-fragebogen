@@ -1,0 +1,5 @@
+/* Nur für die lokale Einbettungs-Vorschau (/embed-test) */
+body { font-family: system-ui, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 16px; color: #222; background: #fff; }
+.frame-wrap { border: 2px dashed #bbb; border-radius: 8px; overflow: hidden; }
+.frame-wrap iframe { display: block; border: 0; }
+pre { background: #f4f4f4; padding: 12px; border-radius: 6px; overflow-x: auto; }

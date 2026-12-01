@@ -1,0 +1,38 @@
+# RECOVERY – wenn etwas nicht läuft
+
+## Server startet nicht
+| Meldung | Lösung |
+|---|---|
+| `Fehler in den Inhaltsdateien: …` | Die Meldung nennt Datei und Stelle. Häufig: Tippfehler in einem Optionswert, fehlende `de:`/`en:`-Übersetzung, falsche Einrückung (YAML: Leerzeichen, keine Tabs). Danach `python -m app.content`. |
+| `Python 3.9 oder neuer wird benötigt` | Python über python.org oder `brew install python` installieren, dann `PYTHON=python3.12 bash start.sh` |
+| `address already in use` | Läuft schon ein Server? Anderen Port nehmen: `PORT=8001 bash start.sh` |
+| `ModuleNotFoundError` | `.venv` löschen und `bash start.sh` neu ausführen |
+
+## Seite zeigt „konnte nicht geladen werden“
+`/api/content` aufrufen. Ein Fehler dort kommt meist aus den YAML-Dateien, siehe oben.
+
+## CSV-Export
+- `503 Export deaktiviert`: `ADMIN_TOKEN` in `.env` fehlt oder ist kürzer als 16 Zeichen.
+- `401`: Token falsch. Er steht in `.env` (Datei ist versteckt: im Finder Cmd+Shift+. drücken).
+
+## Daten zurücksetzen (nur lokal)
+Server stoppen und `data/usage.db` löschen. Beim nächsten Start wird sie leer neu angelegt.
+
+## Auf den Stand von Build 1 zurück
+Ist das Projekt in Git, holt `git checkout <commit>` den Stand zurück. Die Commit-Nachricht für Build 1 steht im Chat.
+Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung wiederherstellen.
+
+## Railway (seit Build 3)
+| Problem | Lösung |
+|---|---|
+| Deploy schlägt fehl / Healthcheck rot | Railway → Service → Deployments → Logs. Häufig: Fehler in den YAML-Dateien (Meldung im Log) oder Start Command nicht `python -m app.serve`. |
+| Neue Version kaputt | Railway → Deployments → letzte funktionierende Version → „Redeploy“. Danach in git korrigieren und neu pushen. |
+| Log-Warnung „Kein Railway-Volume angebunden“ | Volume mit Mount Path `/data` an den Service hängen. Bis dahin gehen die Daten bei jedem Deploy verloren. |
+| Login-Abfrage nervt / soll weg | Variablen `BASIC_AUTH_USER` und `BASIC_AUTH_PASSWORD` löschen → Seite ist öffentlich. |
+| Passwort vergessen | In Railway unter Variables nachsehen bzw. neu setzen. |
+| `git push` wird abgelehnt (403) | Der Push läuft mit einem Konto ohne Zugriff aufs Repo: `gh auth login` mit deinem privaten Konto oder ein neuer Personal Access Token. |
+
+**Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
+
+## Datenbankschema
+Nur additiv ändern, also neue Spalten hinzufügen und nichts umbenennen oder löschen. Siehe `app/db.py`.

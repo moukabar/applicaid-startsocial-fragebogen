@@ -1,0 +1,565 @@
+# =============================================================================
+# ApplicAid Orientierungs-Fragebogen – Fragen
+# Build 1 (lokale Demo)
+#
+# PFLEGEHINWEISE (für das Team)
+# - Texte immer in beiden Sprachen pflegen: de: … / en: …
+# - track: true   → die Antwort wird ANONYM als Kategorie gespeichert (Nutzungsstatistik).
+#   track: false  → die Antwort verlässt NIE den Browser (z. B. Zielgruppe, Aufenthaltsstatus).
+#   Der Server lehnt jede Antwort ab, die hier nicht track: true ist.
+# - review: true  → Text ist noch nicht fachlich geprüft (wird in der Demo markiert).
+# - show_if       → Frage wird nur gezeigt, wenn die Bedingung erfüllt ist.
+#   Bedingungen:  {q: <frage>, in: [werte]}  |  {q: <frage>, gte: 30}  |  {q: <frage>, lte: 1}
+#                 {q: <frage>, includes: <wert>} (Mehrfachauswahl) | {q: <frage>, answered: true}
+#                 {all: [...]}  |  {any: [...]}  |  {not: {...}}
+# - Erklärtexte (explain.text): Leerzeile = neuer Absatz, "- " = Liste, **fett**, [Text](https://link)
+# - Nach jeder Änderung: `python -m app.content` prüft die Dateien auf Fehler.
+# =============================================================================
+
+intro:
+  title:
+    de: "Welches ApplicAid-Angebot passt zu dir?"
+    en: "Which ApplicAid offer is right for you?"
+  text:
+    de: "Beantworte ein paar kurze Fragen (ca. 3 Minuten). Danach bekommst du eine Empfehlung – Beratung, Mentoring oder Workshop – und erste Hinweise zu deiner Situation. Schwierige Fragen erklären wir dir direkt."
+    en: "Answer a few short questions (about 3 minutes). You'll then get a recommendation – consultation, mentoring or workshop – and first pointers for your situation. We explain the tricky questions right where they come up."
+  privacy:
+    de: "Anonym: Wir fragen weder Namen noch E-Mail ab und setzen keine Cookies. Gespeichert werden nur grobe, anonyme Angaben (z. B. Bildungsphase, Altersgruppe), damit wir unser Angebot verbessern können. Angaben zu persönlichen Lebensumständen bleiben auf deinem Gerät."
+    en: "Anonymous: we don't ask for your name or email and set no cookies. We only store rough, anonymous categories (e.g. education phase, age group) to improve our offers. Details about your personal circumstances stay on your device."
+  start:
+    de: "Los geht's"
+    en: "Let's start"
+
+questions:
+
+  # ---------------------------------------------------------------------------
+  - id: phase
+    type: single
+    track: true
+    title:
+      de: "Wo stehst du gerade?"
+      en: "Where are you right now?"
+    help:
+      de: "Wähle die Phase, für die du ein Stipendium suchst."
+      en: "Choose the phase you're looking for a scholarship for."
+    options:
+      - value: school
+        label: { de: "Schule (z. B. Oberstufe, kurz vor dem Abitur)", en: "School (e.g. upper secondary, before the Abitur)" }
+      - value: apprenticeship
+        label: { de: "Berufsausbildung (laufend oder abgeschlossen)", en: "Vocational training (ongoing or completed)" }
+      - value: pre_study
+        label: { de: "Ich will bald ein Studium beginnen", en: "I'm about to start university" }
+      - value: bachelor
+        label: { de: "Bachelor", en: "Bachelor's" }
+      - value: master
+        label: { de: "Master", en: "Master's" }
+      - value: state_exam
+        label: { de: "Staatsexamen (z. B. Medizin, Jura, Lehramt)", en: "State examination degree (e.g. medicine, law, teaching)" }
+      - value: phd
+        label: { de: "Promotion (geplant oder laufend)", en: "PhD (planned or ongoing)" }
+      - value: other
+        label: { de: "Etwas anderes", en: "Something else" }
+
+  # ---------------------------------------------------------------------------
+  - id: goal
+    type: single
+    track: true
+    title:
+      de: "Wofür suchst du Unterstützung?"
+      en: "What do you need support with?"
+    options:
+      - value: study_de
+        label: { de: "Stipendium für mein Studium in Deutschland", en: "A scholarship for my studies in Germany" }
+      - value: abroad
+        label: { de: "Auslandsaufenthalt (Semester, Praktikum oder Studium im Ausland)", en: "Time abroad (semester, internship or a degree abroad)" }
+      - value: phd
+        label: { de: "Promotion", en: "PhD" }
+      - value: school_apprentice
+        label: { de: "Förderung in Schule oder Ausbildung", en: "Support during school or vocational training" }
+      - value: unsure
+        label: { de: "Weiß ich noch nicht – ich will erst verstehen, was möglich ist", en: "Not sure yet – I first want to understand what's possible" }
+
+  # ---------------------------------------------------------------------------
+  - id: knows_scholarship
+    type: single
+    track: true
+    title:
+      de: "Weißt du schon, auf welches Stipendium du dich bewerben willst?"
+      en: "Do you already know which scholarship you want to apply for?"
+    options:
+      - value: yes_specific
+        label: { de: "Ja, ich habe ein konkretes Stipendium im Blick", en: "Yes, I have a specific scholarship in mind" }
+      - value: some_ideas
+        label: { de: "Ich habe ein paar Ideen, bin mir aber unsicher", en: "I have some ideas but I'm unsure" }
+      - value: "no"
+        label: { de: "Nein, noch gar nicht", en: "No, not at all yet" }
+
+  # ---------------------------------------------------------------------------
+  # Bewusst nur Kategorien statt einzelner Förderwerke: Die Wahl eines religions-
+  # oder parteinahen Werks könnte Rückschlüsse auf Religion/Politik zulassen.
+  - id: which_scholarship
+    type: single
+    track: true
+    show_if: { q: knows_scholarship, in: [yes_specific] }
+    title:
+      de: "Um welche Art von Stipendium geht es?"
+      en: "What kind of scholarship is it?"
+    options:
+      - value: bfw
+        label: { de: "Eines der 13 Begabtenförderungswerke (z. B. Studienstiftung, Friedrich-Ebert-Stiftung, Cusanuswerk …)", en: "One of the 13 German 'Begabtenförderungswerke' (e.g. Studienstiftung, Friedrich-Ebert-Stiftung, Cusanuswerk …)" }
+      - value: deutschlandstipendium
+        label: { de: "Deutschlandstipendium", en: "Deutschlandstipendium" }
+      - value: abroad_program
+        label: { de: "Auslandsprogramm (z. B. DAAD, Erasmus+, Fulbright)", en: "Programme for going abroad (e.g. DAAD, Erasmus+, Fulbright)" }
+      - value: school_program
+        label: { de: "Schülerstipendium (z. B. START, Studienkompass)", en: "Scholarship for school students (e.g. START, Studienkompass)" }
+      - value: other_foundation
+        label: { de: "Eine andere Stiftung oder ein Unternehmensstipendium", en: "Another foundation or a company scholarship" }
+
+  # ---------------------------------------------------------------------------
+  - id: stage
+    type: single
+    track: true
+    show_if: { q: knows_scholarship, in: [yes_specific, some_ideas] }
+    title:
+      de: "Wie weit ist deine Bewerbung?"
+      en: "How far along is your application?"
+    options:
+      - value: not_started
+        label: { de: "Noch nicht angefangen", en: "Not started yet" }
+      - value: preparing
+        label: { de: "Ich bereite die Unterlagen vor (Motivationsschreiben, Lebenslauf …)", en: "I'm preparing the documents (motivation letter, CV …)" }
+      - value: submitted
+        label: { de: "Abgeschickt – ich warte auf eine Antwort", en: "Submitted – I'm waiting for an answer" }
+      - value: interview
+        label: { de: "Ich bin zum Auswahlgespräch oder Auswahltag eingeladen", en: "I've been invited to an interview or selection day" }
+      - value: rejected
+        label: { de: "Ich habe eine Absage bekommen", en: "I've been rejected" }
+
+  # ---------------------------------------------------------------------------
+  - id: deadline
+    type: single
+    track: true
+    show_if:
+      all:
+        - { q: knows_scholarship, in: [yes_specific] }
+        - { q: stage, in: [not_started, preparing] }
+    title:
+      de: "Wann endet die Bewerbungsfrist?"
+      en: "When is the application deadline?"
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          Unser Mentoring läuft etwa **sechs Wochen**. Damit es dir wirklich hilft, sollte es vor deiner Frist abgeschlossen sein.
+
+          Plane außerdem früh: Für das Motivationsschreiben solltest du etwa zwei Wochen einrechnen, und Gutachten oder Empfehlungsschreiben brauchen den meisten Vorlauf – je früher du anfragst, desto besser.
+        en: |
+          Our mentoring runs for about **six weeks**. To really help you, it should be finished before your deadline.
+
+          Also plan early: allow about two weeks for your motivation letter, and reference letters need the longest lead time – the earlier you ask, the better.
+      sources: [ratgeber]
+    options:
+      - value: lt6w
+        label: { de: "In weniger als 6 Wochen", en: "In less than 6 weeks" }
+      - value: 6w_6m
+        label: { de: "In 6 Wochen bis 6 Monaten", en: "In 6 weeks to 6 months" }
+      - value: gt6m
+        label: { de: "In mehr als 6 Monaten", en: "In more than 6 months" }
+      - value: unknown
+        label: { de: "Weiß ich nicht", en: "I don't know" }
+
+  # ---------------------------------------------------------------------------
+  - id: age
+    type: number
+    track: true
+    min: 10
+    max: 80
+    optional: true
+    unit: { de: "Jahre", en: "years" }
+    # Gespeichert wird nur die Altersgruppe, nie das genaue Alter.
+    track_buckets:
+      - { max: 17, value: "u18" }
+      - { max: 24, value: "18-24" }
+      - { max: 29, value: "25-29" }
+      - { max: 34, value: "30-34" }
+      - { max: 44, value: "35-44" }
+      - { max: 200, value: "45+" }
+    title:
+      de: "Wie alt bist du?"
+      en: "How old are you?"
+    explain:
+      title: { de: "Gibt es Altersgrenzen?", en: "Are there age limits?" }
+      text:
+        de: |
+          **Die meisten Begabtenförderungswerke haben keine feste Altersgrenze.** Ab einem gewissen Alter erwarten sie aber oft eine Begründung, warum du (jetzt) studierst.
+
+          Feste Grenzen gibt es bei einigen Werken, zum Beispiel:
+          - Konrad-Adenauer-Stiftung: 35 Jahre bei Förderbeginn
+          - Hans-Böckler-Stiftung: 45 Jahre bei Ausbildungsbeginn
+          - Evangelisches Studienwerk Villigst: ab 35 Jahren Sonderantrag
+
+          Andere Programme haben eigene Grenzen (z. B. B-First: höchstens 30). Wir speichern nur deine Altersgruppe, nie dein genaues Alter.
+        en: |
+          **Most of the 13 German scholarship foundations ('Begabtenförderungswerke') have no fixed age limit.** From a certain age, however, they often expect you to explain why you're studying (now).
+
+          Some do have fixed limits, for example:
+          - Konrad-Adenauer-Stiftung: 35 when funding starts
+          - Hans-Böckler-Stiftung: 45 when your studies start
+          - Evangelisches Studienwerk Villigst: special application from 35
+
+          Other programmes have their own limits (e.g. B-First: 30 at most). We only store your age group, never your exact age.
+      sources: [ue30]
+      review: true
+
+  # ---------------------------------------------------------------------------
+  - id: citizenship
+    type: single
+    track: true
+    title:
+      de: "Welche Staatsangehörigkeit hast du?"
+      en: "What is your citizenship?"
+    help:
+      de: "Bei mehreren Staatsangehörigkeiten: Wähle die erste zutreffende Option."
+      en: "If you have several: choose the first option that applies."
+    explain:
+      title: { de: "Warum ist das wichtig?", en: "Why does this matter?" }
+      text:
+        de: |
+          Viele Stipendien unterscheiden zwischen **Bildungsinländer:innen** und **internationalen Studierenden**.
+
+          Als Bildungsinländer:in giltst du automatisch mit deutscher oder einer EU-Staatsangehörigkeit. Mit einer anderen Staatsangehörigkeit kommt es auf deinen Aufenthaltsstatus an (§ 8 BAföG) – dazu gleich eine kurze Nachfrage, deren Antwort auf deinem Gerät bleibt.
+
+          Bildungsinländer:innen stehen alle 13 Begabtenförderungswerke offen – im Bachelor, Master und bei der Promotion.
+        en: |
+          Many scholarships distinguish between **'Bildungsinländer' (students treated like domestic students)** and **international students**.
+
+          You automatically count as a 'Bildungsinländer' with German or EU citizenship. With another citizenship, it depends on your residence status (§ 8 BAföG) – we'll ask a short follow-up question, and the answer stays on your device.
+
+          'Bildungsinländer' have access to all 13 scholarship foundations – for Bachelor's, Master's and PhD.
+      sources: [intl]
+    options:
+      - value: de
+        label: { de: "Deutsch", en: "German" }
+      - value: eu
+        label: { de: "Staatsangehörigkeit eines anderen EU-Landes", en: "Citizenship of another EU country" }
+      - value: non_eu
+        label: { de: "Staatsangehörigkeit eines Landes außerhalb der EU", en: "Citizenship of a country outside the EU" }
+
+  # ---------------------------------------------------------------------------
+  # PRIVAT: Aufenthaltsstatus verlässt nie den Browser.
+  - id: resident
+    type: single
+    track: false
+    private: true
+    show_if: { q: citizenship, in: [non_eu] }
+    title:
+      de: "Trifft einer dieser Punkte auf dich zu?"
+      en: "Does one of these apply to you?"
+    help:
+      de: "Niederlassungserlaubnis oder Daueraufenthalt · anerkannter Schutzstatus (Asyl, Flüchtlingsschutz, subsidiärer Schutz) · seit mindestens 15 Monaten ununterbrochen erlaubter, gestatteter oder geduldeter Aufenthalt in Deutschland"
+      en: "Settlement or permanent residence permit · recognised protection status (asylum, refugee status, subsidiary protection) · at least 15 months of uninterrupted permitted, authorised or tolerated residence in Germany"
+    explain:
+      title: { de: "Was bedeutet das?", en: "What does this mean?" }
+      text:
+        de: |
+          Wenn einer dieser Punkte zutrifft, giltst du in der Regel als **Bildungsinländer:in** (§ 8 BAföG) und kannst dich wie deutsche Studierende bei den Begabtenförderungswerken bewerben.
+
+          Wenn nicht, bewirbst du dich über die sogenannte **Ausländerförderung** – dann fördern die meisten Werke erst ab dem Master.
+
+          Die genauen Voraussetzungen solltest du immer beim jeweiligen Förderwerk prüfen.
+        en: |
+          If one of these applies, you usually count as a **'Bildungsinländer'** (§ 8 BAföG) and can apply to the scholarship foundations like German students.
+
+          If not, you apply through the so-called **'Ausländerförderung'** (support for international students) – most foundations then only fund Master's studies.
+
+          Always check the exact requirements with the foundation.
+      sources: [intl, refugees]
+    options:
+      - value: "yes"
+        label: { de: "Ja", en: "Yes" }
+      - value: "no"
+        label: { de: "Nein", en: "No" }
+      - value: unsure
+        label: { de: "Bin mir nicht sicher", en: "I'm not sure" }
+
+  # ---------------------------------------------------------------------------
+  # Build 1: ersetzt die alte Frage "mehr als 4 Semester ein anderes Studienfach studiert?"
+  - id: prior_degree
+    type: single
+    track: true
+    show_if: { q: phase, in: [pre_study, bachelor, master, state_exam] }
+    title:
+      de: "Hast du schon ein Studium abgeschlossen?"
+      en: "Have you already completed a degree?"
+    explain:
+      title: { de: "Was ist ein Zweitstudium?", en: "What counts as a second degree?" }
+      text:
+        de: |
+          Ein **Zweitstudium** ist ein weiteres Studium, nachdem du bereits ein Studium abgeschlossen hast – zum Beispiel ein zweiter Bachelor in einem anderen Fach.
+
+          **Kein Zweitstudium** ist ein Master, der direkt auf deinem Bachelor aufbaut (konsekutiver Master).
+
+          Warum das wichtig ist: Die Begabtenförderungswerke fördern ein Zweitstudium grundsätzlich nicht. Das **Deutschlandstipendium** fördert dagegen auch ein Zweitstudium.
+        en: |
+          A **second degree** is another course of study after you've already completed a degree – for example a second Bachelor's in a different subject.
+
+          A Master's that builds directly on your Bachelor's (a 'consecutive' Master's) is **not** a second degree.
+
+          Why it matters: the 13 scholarship foundations generally don't fund a second degree. The **Deutschlandstipendium**, however, does.
+      sources: [fachwechsel]
+    options:
+      - value: "no"
+        label: { de: "Nein, das ist mein erstes Studium", en: "No, this is my first degree" }
+      - value: consecutive
+        label: { de: "Ja – und ich mache (bald) einen Master, der darauf aufbaut", en: "Yes – and I'm (about to be) doing a Master's that builds on it" }
+      - value: second
+        label: { de: "Ja – und ich studiere jetzt etwas Neues (Zweitstudium)", en: "Yes – and I'm now studying something new (second degree)" }
+
+  # ---------------------------------------------------------------------------
+  - id: subject_change
+    type: single
+    track: true
+    show_if: { q: phase, in: [bachelor, master, state_exam] }
+    title:
+      de: "Hast du in deinem jetzigen Studium schon einmal das Fach gewechselt?"
+      en: "Have you changed subjects during your current studies?"
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          Für Fachwechsel haben die Förderwerke unterschiedliche Grenzen. Häufig gilt:
+          - Wechsel nach mehr als **zwei Semestern**: z. B. Stiftung der deutschen Wirtschaft fördert nicht mehr
+          - Wechsel nach dem **dritten Semester**: z. B. Friedrich-Ebert- und Friedrich-Naumann-Stiftung fördern nicht mehr
+          - Wechsel ab dem **4. Semester oder im Master**: z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg-Stiftung fördern nicht mehr
+
+          Ausnahmen gibt es teilweise bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Gezählt werden die Semester, bevor du gewechselt hast.
+        en: |
+          The foundations set different limits for changing subjects. Typically:
+          - change after more than **two semesters**: e.g. Stiftung der deutschen Wirtschaft no longer funds you
+          - change after the **third semester**: e.g. Friedrich-Ebert- and Friedrich-Naumann-Stiftung no longer fund you
+          - change from the **4th semester or during the Master's**: e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg-Stiftung no longer fund you
+
+          Some make exceptions for an 'unavoidable reason' (§ 7(3) BAföG). What counts is how many semesters you had studied before changing.
+      sources: [fachwechsel]
+      review: true
+    options:
+      - value: "no"
+        label: { de: "Nein", en: "No" }
+      - value: early
+        label: { de: "Ja, nach höchstens 2 Semestern", en: "Yes, after 2 semesters at most" }
+      - value: mid
+        label: { de: "Ja, nach 3 Semestern", en: "Yes, after 3 semesters" }
+      - value: late
+        label: { de: "Ja, nach 4 oder mehr Semestern", en: "Yes, after 4 or more semesters" }
+      - value: in_master
+        label: { de: "Ja, im Master", en: "Yes, during my Master's" }
+
+  # ---------------------------------------------------------------------------
+  - id: study_mode
+    type: single
+    track: true
+    show_if: { q: phase, in: [pre_study, bachelor, master, state_exam] }
+    title:
+      de: "Wie studierst du?"
+      en: "How are you studying?"
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          Die Begabtenförderungswerke fördern **kein Teilzeitstudium**. Für Teilzeit- und berufsbegleitende Studiengänge gibt es aber andere passende Programme – zum Beispiel das Deutschlandstipendium oder die Stipendien der SBB (Stiftung Begabtenförderung berufliche Bildung).
+        en: |
+          The 13 scholarship foundations **don't fund part-time studies**. There are other suitable programmes for part-time and work-integrated studies, though – for example the Deutschlandstipendium or the SBB scholarships.
+      sources: [teilzeit]
+    options:
+      - value: full_time
+        label: { de: "Vollzeit", en: "Full-time" }
+      - value: part_time
+        label: { de: "Teilzeit", en: "Part-time" }
+      - value: extra_occupational
+        label: { de: "Berufsbegleitend", en: "Alongside a job (work-integrated)" }
+      - value: unknown
+        label: { de: "Weiß ich noch nicht", en: "Not sure yet" }
+
+  # ---------------------------------------------------------------------------
+  # Build 1: neue Frage. Entscheidend für die Förderwerke ist die verbleibende
+  # Regelstudienzeit, nicht das Fachsemester allein.
+  - id: remaining_semesters
+    type: number
+    track: true
+    min: 0
+    max: 20
+    optional: true
+    calculator: true
+    unit: { de: "Semester", en: "semesters" }
+    track_buckets:
+      - { max: 1, value: "0-1" }
+      - { max: 3, value: "2-3" }
+      - { max: 5, value: "4-5" }
+      - { max: 200, value: "6+" }
+    show_if: { q: phase, in: [bachelor, master, state_exam] }
+    title:
+      de: "Wie viele Semester Regelstudienzeit hast du noch – inklusive eines Masters, der direkt anschließt?"
+      en: "How many semesters of standard study time do you have left – including a Master's that follows directly?"
+    help:
+      de: "Zähle das aktuelle Semester mit. Unsicher? Nutze die Rechenhilfe."
+      en: "Count the current semester. Not sure? Use the calculator."
+    explain:
+      title: { de: "Was ist die Regelstudienzeit – und warum zählt der Master mit?", en: "What is 'standard study time' – and why does the Master's count?" }
+      text:
+        de: |
+          Die **Regelstudienzeit** ist die offizielle Dauer deines Studiengangs (z. B. 6 Semester Bachelor). Die Förderwerke verlangen meist, dass bei Förderbeginn noch **2–5 Semester** übrig sind – entscheidend ist die Regelstudienzeit, nicht wie lange du tatsächlich studierst.
+
+          **Ein konsekutiver Master zählt mit.** Beispiel: Du hast noch 1 Semester Bachelor und planst danach einen 4-semestrigen Master → du hast noch 5 Semester Regelstudienzeit und kannst dich bei den meisten Förderwerken noch bewerben.
+        en: |
+          The **standard period of study ('Regelstudienzeit')** is the official length of your programme (e.g. 6 semesters for a Bachelor's). The foundations usually require **2–5 semesters** to be left when funding starts – what counts is the standard period, not how long you actually take.
+
+          **A consecutive Master's counts too.** Example: you have 1 semester of your Bachelor's left and plan a 4-semester Master's afterwards → you have 5 semesters left and can still apply to most foundations.
+      sources: [master, abschlussphase]
+
+  # ---------------------------------------------------------------------------
+  - id: grades
+    type: single
+    track: true
+    title:
+      de: "Wie ist dein aktueller Notendurchschnitt?"
+      en: "What is your current grade average?"
+    help:
+      de: "Im Studium dein bisheriger Schnitt, sonst dein Schul- bzw. Ausbildungsabschluss (deutsches Notensystem)."
+      en: "Your current university average, otherwise your school or training grades (German grading scale, 1.0 = best)."
+    explain:
+      title: { de: "Brauche ich eine 1,0?", en: "Do I need top grades?" }
+      text:
+        de: |
+          **Nein.** Noten sind ein Kriterium unter vielen – Engagement, persönliche Entwicklung und dein Weg zählen genauso.
+
+          „Gute Noten“ heißt meist: überdurchschnittlich, etwa im **besten Drittel oder Viertel** deines Jahrgangs. Wo du stehst, kannst du im Studium beim Prüfungsamt erfragen, in der Schule bei deiner Lehrkraft.
+
+          Wer eine schwierige Lebenssituation meistert, zeigt Leistung auch jenseits der Note. Solche Hintergründe kannst du im Lebenslauf und Motivationsschreiben erklären.
+        en: |
+          **No.** Grades are one criterion among many – engagement, personal development and your path matter just as much.
+
+          'Good grades' usually means above average, roughly the **top third or quarter** of your cohort. You can ask your examination office (university) or your teacher (school) where you stand.
+
+          If you're managing a difficult life situation, that shows achievement beyond grades. You can explain such background in your CV and motivation letter.
+      sources: [ratgeber, stipendienwuerdig]
+    options:
+      - value: very_good
+        label: { de: "Sehr gut (bis 1,5)", en: "Very good (up to 1.5)" }
+      - value: good
+        label: { de: "Gut (1,6 bis 2,5)", en: "Good (1.6 to 2.5)" }
+      - value: satisfactory
+        label: { de: "Befriedigend oder schlechter (ab 2,6)", en: "Satisfactory or lower (2.6 or above)" }
+      - value: unknown
+        label: { de: "Noch keine Noten / weiß ich nicht", en: "No grades yet / I don't know" }
+
+  # ---------------------------------------------------------------------------
+  - id: engagement
+    type: single
+    track: true
+    title:
+      de: "Engagierst du dich für andere?"
+      en: "Do you get involved to help others?"
+    help:
+      de: "Engagement ist mehr als ein klassisches Ehrenamt – schau in die Beispiele."
+      en: "Engagement is more than classic volunteering – have a look at the examples."
+    explain:
+      title: { de: "Was zählt als Engagement?", en: "What counts as engagement?" }
+      text:
+        de: |
+          Engagement heißt, dich für andere einzusetzen – meist unbezahlt. Das kann überall stattfinden, zum Beispiel:
+          - **Schule & Hochschule:** Nachhilfe, Klassen- oder Schulsprecher:in, Fachschaft, Studierendeninitiative
+          - **Gesellschaft & Politik:** Freiwilligendienst (FSJ, FÖJ, BFD), Jugendarbeit, Sanitätsdienst, Initiativen, Partei
+          - **Familie:** Pflege oder Betreuung von Angehörigen, Eltern oder Nachbarn bei Behördengängen helfen und übersetzen
+          - **Sport, Religion, Kultur:** Training geben, Schiedsrichter:in, Jugendarbeit in der Gemeinde, Musikunterricht geben, eigener Podcast
+
+          Viele engagieren sich, ohne es so zu nennen. Und: Nicht jedes Stipendium setzt Engagement voraus.
+        en: |
+          Engagement means working for others – usually unpaid. It can happen anywhere, for example:
+          - **School & university:** tutoring, class or school representative, student council, student initiatives
+          - **Society & politics:** voluntary service (FSJ, FÖJ, BFD), youth work, first-aid services, initiatives, a political party
+          - **Family:** caring for relatives, helping and translating for parents or neighbours at public offices
+          - **Sport, religion, culture:** coaching, refereeing, youth work in a religious community, teaching music, your own podcast
+
+          Many people are engaged without calling it that. And not every scholarship requires engagement.
+      sources: [ehrenamt, ratgeber]
+    options:
+      - value: yes_regular
+        label: { de: "Ja, regelmäßig", en: "Yes, regularly" }
+      - value: yes_some
+        label: { de: "Ja, ab und zu", en: "Yes, now and then" }
+      - value: unsure
+        label: { de: "Weiß nicht, ob das zählt", en: "Not sure if it counts" }
+      - value: "no"
+        label: { de: "Nein, bisher nicht", en: "No, not so far" }
+
+  # ---------------------------------------------------------------------------
+  # PRIVAT: Zielgruppe verlässt nie den Browser (Art. 9 DSGVO).
+  - id: target_group
+    type: multi
+    track: false
+    private: true
+    optional: true
+    title:
+      de: "Trifft etwas davon auf dich zu?"
+      en: "Does any of this apply to you?"
+    help:
+      de: "Freiwillig. Mehrfachauswahl möglich. Wir zeigen dir damit passende Hinweise."
+      en: "Optional. Select all that apply. We use this to show you relevant pointers."
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          ApplicAid unterstützt besonders Menschen, die auf ihrem Bildungsweg Hürden erleben. Viele Förderwerke suchen ausdrücklich nach Personen, deren Weg nicht selbstverständlich war – und es gibt spezielle Programme und Nachteilsausgleiche.
+
+          **Diese Angaben verlassen dein Gerät nicht.** Sie werden weder gespeichert noch übertragen, sondern nur hier im Browser genutzt, um dir passende Hinweise zu zeigen.
+        en: |
+          ApplicAid particularly supports people who face obstacles in their education. Many foundations explicitly look for people whose path wasn't a given – and there are dedicated programmes and accommodations.
+
+          **This information never leaves your device.** It is neither stored nor transmitted; it is only used here in your browser to show you relevant pointers.
+      sources: [stipendienwuerdig, readme]
+    options:
+      - value: first_gen
+        label: { de: "Ich komme aus einem nicht-akademischen Elternhaus", en: "My parents didn't go to university" }
+      - value: migration
+        label: { de: "Ich habe eine Migrationsgeschichte", en: "I have a migration background" }
+      - value: bipoc
+        label: { de: "Ich bin BIPoC (Black, Indigenous, People of Color)", en: "I'm BIPoC (Black, Indigenous, People of Color)" }
+      - value: refugee
+        label: { de: "Ich habe Fluchterfahrung", en: "I have experience of forced migration (refugee)" }
+      - value: low_income
+        label: { de: "Ich habe wenig Geld (z. B. BAföG) oder bin mit Sozialleistungen aufgewachsen bzw. lebe davon", en: "I have little money (e.g. BAföG) or grew up with / live on social benefits" }
+      - value: health
+        label: { de: "Ich habe eine chronische Erkrankung oder eine psychische oder körperliche Beeinträchtigung", en: "I have a chronic illness or a mental or physical impairment" }
+      - value: careleaver
+        label: { de: "Ich lebe oder lebte in der stationären Jugendhilfe (z. B. Wohngruppe, Pflegefamilie)", en: "I live or lived in residential youth care (e.g. group home, foster family)" }
+      - value: parent
+        label: { de: "Ich habe ein Kind oder Kinder", en: "I have a child or children" }
+      - value: other_hurdles
+        label: { de: "Ich hatte andere Schwierigkeiten in meinem Bildungsweg", en: "I've faced other difficulties in my education" }
+
+  # ---------------------------------------------------------------------------
+  - id: source
+    type: single
+    track: true
+    optional: true
+    title:
+      de: "Wie bist du auf ApplicAid aufmerksam geworden?"
+      en: "How did you hear about ApplicAid?"
+    options:
+      - value: internet
+        label: { de: "Internet / Suchmaschine", en: "Internet / search engine" }
+      - value: social_media
+        label: { de: "Social Media", en: "Social media" }
+      - value: podcast
+        label: { de: "Podcast", en: "Podcast" }
+      - value: event
+        label: { de: "Veranstaltung von ApplicAid", en: "An ApplicAid event" }
+      - value: personal
+        label: { de: "Freund:innen, Familie, Kolleg:innen", en: "Friends, family, colleagues" }
+      - value: school
+        label: { de: "Schule", en: "School" }
+      - value: university
+        label: { de: "Hochschule / Studierendenwerk", en: "University / student services" }
+      - value: other_org
+        label: { de: "Andere Organisation", en: "Another organisation" }
