@@ -43,7 +43,8 @@ class Event(BaseModel):
 
     run_id: str = Field(min_length=32, max_length=32)
     # Build 3: "helped" = Button „Das hat mir geholfen, keine weitere Hilfe benötigt.“
-    event: Literal["start", "step", "complete", "cta", "helped"]
+    # Build 4: "needs_help" = Button „Ich brauche noch weitere Hilfe“; "ended" = Ausstieg (rules.yaml → endings)
+    event: Literal["start", "step", "complete", "cta", "helped", "needs_help", "ended"]
     lang: Literal["de", "en"]
     step: Optional[str] = Field(default=None, max_length=64)
     rule: Optional[str] = Field(default=None, max_length=64)
@@ -201,7 +202,13 @@ def _validate_event(ev: Event, content) -> None:
     step_ids = set(content.question_ids) | {"intro", "result"}
     if ev.step is not None and ev.step not in step_ids:
         bad("step unbekannt")
-    if ev.rule is not None and ev.rule not in content.rule_ids:
+    if ev.event == "ended":
+        # Build 4: nur öffentliche Ausstiege; private (track: false) sendet der Browser nie
+        if ev.rule not in content.public_ending_ids:
+            bad("Ausstieg unbekannt oder privat")
+        if ev.step not in set(content.question_ids):
+            bad("step fehlt")
+    elif ev.rule is not None and ev.rule not in content.rule_ids:
         bad("rule unbekannt")
     for key in ("primary", "secondary"):
         val = getattr(ev, key)
@@ -219,13 +226,15 @@ def _validate_event(ev: Event, content) -> None:
         if val not in allowed:
             bad(f"Wert für '{key}' unbekannt")
     # Nur zum jeweiligen Ereignistyp passende Felder
-    if ev.event != "complete" and (ev.answers or ev.hints or ev.rule or ev.primary or ev.secondary):
+    if ev.event != "complete" and (ev.answers or ev.hints or ev.primary or ev.secondary):
         bad("Antworten/Empfehlung nur bei 'complete'")
+    if ev.rule and ev.event not in ("complete", "ended"):
+        bad("rule nur bei 'complete' oder 'ended'")
     if ev.event == "cta" and not ev.cta:
         bad("cta fehlt")
     # Build 3: "helped" trägt keine weiteren Angaben außer Schritt "result"
-    if ev.event == "helped" and ev.step not in (None, "result"):
-        bad("helped nur auf der Ergebnisseite")
+    if ev.event in ("helped", "needs_help") and ev.step not in (None, "result"):
+        bad("Rückmeldung nur auf der Ergebnisseite")
     if ev.event != "cta" and ev.cta:
         bad("cta nur bei Ereignis 'cta'")
 

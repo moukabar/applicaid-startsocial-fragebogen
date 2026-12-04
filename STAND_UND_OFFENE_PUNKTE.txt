@@ -1,9 +1,35 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 3 (01.12.2026)
+Letzte Aktualisierung: Build 4 (04.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 4 – Inhaltliches Review umgesetzt (Teil ohne Team-Zuarbeit)
+- Reihenfolge: Bildungsphase → Alter → Zielgruppe → Rest (Entscheidung E1), damit niemand erst spät aussteigt.
+- Ausstiege (rules.yaml → endings): "Etwas anderes" (other_phase), unter 18 (under_18, Jugendschutz),
+  keine Satzungs-Zielgruppe (not_target_group). Seite mit Hinweis, "Antwort ändern", "Neu starten".
+  other_phase/under_18 → anonymes Ereignis "ended" (E2); not_target_group sendet nichts (privat).
+  Inhaltsprüfung verhindert, dass ein Ausstieg auf Basis privater Fragen gezählt wird.
+- Alter ist Pflicht (sonst ließe sich der Jugendschutz überspringen); Erklärtitel "Warum fragen wir das?",
+  klarer Satz zur Speicherung (Alter eingeben, nur Altersgruppe gespeichert).
+- Zielgruppe ist Pflicht (E3), neue Option "Nichts davon trifft auf mich zu" (schließt andere aus),
+  Option "andere Schwierigkeiten im Bildungsweg" entfernt. "Kind" allein gilt nicht als Satzungs-Zielgruppe.
+- Startseite: neuer Einleitungssatz zu den Erklärungen. Studienform: Hinweis Vollzeit/Teilzeit.
+  Quelle: als freiwillig gekennzeichnet.
+- Ergebnis: zweiter Button "Ich brauche noch weitere Hilfe" (Ereignis needs_help, zeigt Hauptempfehlung).
+  Eigener Begründungstext bei "Förderung in Schule oder Ausbildung" (Regel school_apprentice_support).
+- Vorbereitet, wartet auf Team: Logo (offers.yaml → branding.logo), Podcast-Link (resources → podcast,
+  ohne Link ausgeblendet). Mentoring-Dauer und alle Entwurfstexte mit review: true markiert.
+- Factsheet-Zählung aktualisiert (unverändert, keine neuen Quellen). Alle 26 Factsheet-Links von Robert
+  eingetragen (04.12.).
+- Nachtrag 04.12. (noch vor Live-Gang): Keine E-Mail-Adresse mehr im Fragebogen (Team will Mails vermeiden).
+  Kontaktzeile abschaltbar über offers.yaml → contact.email (leer = ausgeblendet); Ladefehler ohne Adresse;
+  Ausstieg "unter 18" verweist per Button auf die Beratungsbuchung statt auf eine E-Mail.
+- Nachtrag 04.12.: "Großer Stipendienratgeber (PDF)" zeigte auf den Platzhalter /angebot (Build 1). Ressourcen
+  können jetzt mit "factsheet: <kennung>" auf factsheets.yaml verweisen → Link wird nur dort gepflegt;
+  ohne Factsheet-Link wird der Eintrag ausgeblendet.
+- Tests: 37 pytest-Tests (+7), 20 Node-Tests (+4); Zufallsdurchläufe berücksichtigen Ausstiege.
+
 Build 3 – Live-Gang vorbereitet
 - Railway: Start über "python -m app.serve" (liest PORT), Healthcheck /healthz, Datenbank automatisch auf
   dem Volume (RAILWAY_VOLUME_MOUNT_PATH), Warnung im Log ohne Volume. Procfile + .python-version (3.12).
@@ -70,8 +96,10 @@ Datenschutz
 
 Technik (nächste Builds)
 [ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
-[ ] Factsheet-Links in content/factsheets.yaml nachtragen (oben = wichtigste).
-[ ] Inhaltliches Review → Build 4.
+[x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
+[x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
+[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 5.
+[ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
 [ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
 [ ] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool
     in neuem Tab öffnet.

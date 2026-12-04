@@ -32,6 +32,12 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | Passwort vergessen | In Railway unter Variables nachsehen bzw. neu setzen. |
 | `git push` wird abgelehnt (403) | Der Push läuft mit einem Konto ohne Zugriff aufs Repo: `gh auth login` mit deinem privaten Konto oder ein neuer Personal Access Token. |
 
+## Ausstiege (seit Build 4)
+| Problem | Lösung |
+|---|---|
+| Fragebogen endet unerwartet | In `content/rules.yaml` unter `endings` die Bedingung prüfen. „Antwort ändern“ führt zur letzten Frage zurück. |
+| Logo wird nicht angezeigt | Datei in `static/` legen und in `content/offers.yaml` → `branding.logo` z. B. `/static/logo.svg` eintragen. `python -m app.content` meldet einen falschen Pfad. |
+
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 
 ## Datenbankschema

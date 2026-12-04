@@ -21,8 +21,8 @@ intro:
     de: "Welches ApplicAid-Angebot passt zu dir?"
     en: "Which ApplicAid offer is right for you?"
   text:
-    de: "Beantworte ein paar kurze Fragen (ca. 3 Minuten). Danach bekommst du eine Empfehlung – Beratung, Mentoring oder Workshop – und erste Hinweise zu deiner Situation. Schwierige Fragen erklären wir dir direkt."
-    en: "Answer a few short questions (about 3 minutes). You'll then get a recommendation – consultation, mentoring or workshop – and first pointers for your situation. We explain the tricky questions right where they come up."
+    de: "Beantworte ein paar kurze Fragen (ca. 3 Minuten). Danach bekommst du eine Empfehlung – Beratung, Mentoring oder Workshop – und erste Hinweise zu deiner Situation. Wo eine Frage kompliziert ist, findest du direkt darunter eine kurze Erklärung."
+    en: "Answer a few short questions (about 3 minutes). You'll then get a recommendation – consultation, mentoring or workshop – and first pointers for your situation. Where a question is tricky, you'll find a short explanation right below it."
   privacy:
     de: "Anonym: Wir fragen weder Namen noch E-Mail ab und setzen keine Cookies. Gespeichert werden nur grobe, anonyme Angaben (z. B. Bildungsphase, Altersgruppe), damit wir unser Angebot verbessern können. Angaben zu persönlichen Lebensumständen bleiben auf deinem Gerät."
     en: "Anonymous: we don't ask for your name or email and set no cookies. We only store rough, anonymous categories (e.g. education phase, age group) to improve our offers. Details about your personal circumstances stay on your device."
@@ -59,6 +59,104 @@ questions:
         label: { de: "Promotion (geplant oder laufend)", en: "PhD (planned or ongoing)" }
       - value: other
         label: { de: "Etwas anderes", en: "Something else" }
+
+  # ---------------------------------------------------------------------------
+  - id: age
+    type: number
+    track: true
+    min: 10
+    max: 80
+    # Build 4: Pflichtfrage – unter 18 endet der Fragebogen (Jugendschutz, siehe rules.yaml → endings)
+    unit: { de: "Jahre", en: "years" }
+    # Gespeichert wird nur die Altersgruppe, nie das genaue Alter.
+    track_buckets:
+      - { max: 17, value: "u18" }
+      - { max: 24, value: "18-24" }
+      - { max: 29, value: "25-29" }
+      - { max: 34, value: "30-34" }
+      - { max: 44, value: "35-44" }
+      - { max: 200, value: "45+" }
+    title:
+      de: "Wie alt bist du?"
+      en: "How old are you?"
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          Wir beraten Personen **ab 18 Jahren**. Außerdem hängen manche Stipendien vom Alter ab.
+
+          **Die meisten Begabtenförderungswerke haben keine feste Altersgrenze.** Ab einem gewissen Alter erwarten sie aber oft eine Begründung, warum du (jetzt) studierst.
+
+          Feste Grenzen gibt es bei einigen Werken, zum Beispiel:
+          - Konrad-Adenauer-Stiftung: 35 Jahre bei Förderbeginn
+          - Hans-Böckler-Stiftung: 45 Jahre bei Ausbildungsbeginn
+          - Evangelisches Studienwerk Villigst: ab 35 Jahren Sonderantrag
+
+          Andere Programme haben eigene Grenzen (z. B. B-First: höchstens 30).
+
+          Du gibst dein genaues Alter an – gespeichert wird davon nur die Altersgruppe (z. B. 25–29).
+        en: |
+          We advise people **aged 18 and over**. Some scholarships also depend on age.
+
+          **Most of the 13 German scholarship foundations ('Begabtenförderungswerke') have no fixed age limit.** From a certain age, however, they often expect you to explain why you're studying (now).
+
+          Some do have fixed limits, for example:
+          - Konrad-Adenauer-Stiftung: 35 when funding starts
+          - Hans-Böckler-Stiftung: 45 when your studies start
+          - Evangelisches Studienwerk Villigst: special application from 35
+
+          Other programmes have their own limits (e.g. B-First: 30 at most).
+
+          You enter your exact age – we only store your age group (e.g. 25–29).
+      sources: [ue30]
+      review: true
+
+  # ---------------------------------------------------------------------------
+  # PRIVAT: Zielgruppe verlässt nie den Browser (Art. 9 DSGVO).
+  - id: target_group
+    type: multi
+    track: false
+    private: true
+    # Build 4: Pflichtfrage (Entscheidung E3). Ohne Satzungs-Zielgruppe endet der Fragebogen (rules.yaml → endings).
+    title:
+      de: "Trifft etwas davon auf dich zu?"
+      en: "Does any of this apply to you?"
+    help:
+      de: "Wenn nichts davon zutrifft, wähle die letzte Option."
+      en: "If none of these applies, choose the last option."
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          ApplicAid unterstützt laut Vereinssatzung Menschen, die auf ihrem Bildungsweg Hürden erleben – nur für diese Gruppen können wir da sein. Viele Förderwerke suchen ausdrücklich nach Personen, deren Weg nicht selbstverständlich war – und es gibt spezielle Programme und Nachteilsausgleiche.
+
+          **Diese Angaben verlassen dein Gerät nicht.** Sie werden weder gespeichert noch übertragen, sondern nur hier im Browser genutzt, um dir passende Hinweise zu zeigen.
+        en: |
+          Under its statutes, ApplicAid supports people who face obstacles in their education – these are the groups we can work with. Many foundations explicitly look for people whose path wasn't a given – and there are dedicated programmes and accommodations.
+
+          **This information never leaves your device.** It is neither stored nor transmitted; it is only used here in your browser to show you relevant pointers.
+      sources: [stipendienwuerdig, readme]
+    options:
+      - value: first_gen
+        label: { de: "Ich komme aus einem nicht-akademischen Elternhaus", en: "My parents didn't go to university" }
+      - value: migration
+        label: { de: "Ich habe eine Migrationsgeschichte", en: "I have a migration background" }
+      - value: bipoc
+        label: { de: "Ich bin BIPoC (Black, Indigenous, People of Color)", en: "I'm BIPoC (Black, Indigenous, People of Color)" }
+      - value: refugee
+        label: { de: "Ich habe Fluchterfahrung", en: "I have experience of forced migration (refugee)" }
+      - value: low_income
+        label: { de: "Ich habe wenig Geld (z. B. BAföG) oder bin mit Sozialleistungen aufgewachsen bzw. lebe davon", en: "I have little money (e.g. BAföG) or grew up with / live on social benefits" }
+      - value: health
+        label: { de: "Ich habe eine chronische Erkrankung oder eine psychische oder körperliche Beeinträchtigung", en: "I have a chronic illness or a mental or physical impairment" }
+      - value: careleaver
+        label: { de: "Ich lebe oder lebte in der stationären Jugendhilfe (z. B. Wohngruppe, Pflegefamilie)", en: "I live or lived in residential youth care (e.g. group home, foster family)" }
+      - value: parent
+        label: { de: "Ich habe ein Kind oder Kinder", en: "I have a child or children" }
+      # Build 4: schließt alle anderen Optionen aus (exclusive) und beendet den Fragebogen
+      - value: none
+        exclusive: true
+        label: { de: "Nichts davon trifft auf mich zu", en: "None of these applies to me" }
 
   # ---------------------------------------------------------------------------
   - id: goal
@@ -159,6 +257,7 @@ questions:
 
           Also plan early: allow about two weeks for your motivation letter, and reference letters need the longest lead time – the earlier you ask, the better.
       sources: [ratgeber]
+      review: true   # Build 4: Mentoring-Dauer (5 oder 6 Wochen?) vom Mentoring-Team bestätigen
     options:
       - value: lt6w
         label: { de: "In weniger als 6 Wochen", en: "In less than 6 weeks" }
@@ -168,49 +267,6 @@ questions:
         label: { de: "In mehr als 6 Monaten", en: "In more than 6 months" }
       - value: unknown
         label: { de: "Weiß ich nicht", en: "I don't know" }
-
-  # ---------------------------------------------------------------------------
-  - id: age
-    type: number
-    track: true
-    min: 10
-    max: 80
-    optional: true
-    unit: { de: "Jahre", en: "years" }
-    # Gespeichert wird nur die Altersgruppe, nie das genaue Alter.
-    track_buckets:
-      - { max: 17, value: "u18" }
-      - { max: 24, value: "18-24" }
-      - { max: 29, value: "25-29" }
-      - { max: 34, value: "30-34" }
-      - { max: 44, value: "35-44" }
-      - { max: 200, value: "45+" }
-    title:
-      de: "Wie alt bist du?"
-      en: "How old are you?"
-    explain:
-      title: { de: "Gibt es Altersgrenzen?", en: "Are there age limits?" }
-      text:
-        de: |
-          **Die meisten Begabtenförderungswerke haben keine feste Altersgrenze.** Ab einem gewissen Alter erwarten sie aber oft eine Begründung, warum du (jetzt) studierst.
-
-          Feste Grenzen gibt es bei einigen Werken, zum Beispiel:
-          - Konrad-Adenauer-Stiftung: 35 Jahre bei Förderbeginn
-          - Hans-Böckler-Stiftung: 45 Jahre bei Ausbildungsbeginn
-          - Evangelisches Studienwerk Villigst: ab 35 Jahren Sonderantrag
-
-          Andere Programme haben eigene Grenzen (z. B. B-First: höchstens 30). Wir speichern nur deine Altersgruppe, nie dein genaues Alter.
-        en: |
-          **Most of the 13 German scholarship foundations ('Begabtenförderungswerke') have no fixed age limit.** From a certain age, however, they often expect you to explain why you're studying (now).
-
-          Some do have fixed limits, for example:
-          - Konrad-Adenauer-Stiftung: 35 when funding starts
-          - Hans-Böckler-Stiftung: 45 when your studies start
-          - Evangelisches Studienwerk Villigst: special application from 35
-
-          Other programmes have their own limits (e.g. B-First: 30 at most). We only store your age group, never your exact age.
-      sources: [ue30]
-      review: true
 
   # ---------------------------------------------------------------------------
   - id: citizenship
@@ -363,6 +419,10 @@ questions:
     title:
       de: "Wie studierst du?"
       en: "How are you studying?"
+    # Build 4: Review – Teilzeit nicht mit "nebenbei arbeiten" verwechseln
+    help:
+      de: "Gemeint ist, wie du offiziell eingeschrieben bist. Wer neben einem Vollzeitstudium jobbt, wählt „Vollzeit“."
+      en: "This is about how you are officially enrolled. If you work alongside a full-time degree, choose “Full-time”."
     explain:
       title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
       text:
@@ -494,51 +554,6 @@ questions:
         label: { de: "Nein, bisher nicht", en: "No, not so far" }
 
   # ---------------------------------------------------------------------------
-  # PRIVAT: Zielgruppe verlässt nie den Browser (Art. 9 DSGVO).
-  - id: target_group
-    type: multi
-    track: false
-    private: true
-    optional: true
-    title:
-      de: "Trifft etwas davon auf dich zu?"
-      en: "Does any of this apply to you?"
-    help:
-      de: "Freiwillig. Mehrfachauswahl möglich. Wir zeigen dir damit passende Hinweise."
-      en: "Optional. Select all that apply. We use this to show you relevant pointers."
-    explain:
-      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
-      text:
-        de: |
-          ApplicAid unterstützt besonders Menschen, die auf ihrem Bildungsweg Hürden erleben. Viele Förderwerke suchen ausdrücklich nach Personen, deren Weg nicht selbstverständlich war – und es gibt spezielle Programme und Nachteilsausgleiche.
-
-          **Diese Angaben verlassen dein Gerät nicht.** Sie werden weder gespeichert noch übertragen, sondern nur hier im Browser genutzt, um dir passende Hinweise zu zeigen.
-        en: |
-          ApplicAid particularly supports people who face obstacles in their education. Many foundations explicitly look for people whose path wasn't a given – and there are dedicated programmes and accommodations.
-
-          **This information never leaves your device.** It is neither stored nor transmitted; it is only used here in your browser to show you relevant pointers.
-      sources: [stipendienwuerdig, readme]
-    options:
-      - value: first_gen
-        label: { de: "Ich komme aus einem nicht-akademischen Elternhaus", en: "My parents didn't go to university" }
-      - value: migration
-        label: { de: "Ich habe eine Migrationsgeschichte", en: "I have a migration background" }
-      - value: bipoc
-        label: { de: "Ich bin BIPoC (Black, Indigenous, People of Color)", en: "I'm BIPoC (Black, Indigenous, People of Color)" }
-      - value: refugee
-        label: { de: "Ich habe Fluchterfahrung", en: "I have experience of forced migration (refugee)" }
-      - value: low_income
-        label: { de: "Ich habe wenig Geld (z. B. BAföG) oder bin mit Sozialleistungen aufgewachsen bzw. lebe davon", en: "I have little money (e.g. BAföG) or grew up with / live on social benefits" }
-      - value: health
-        label: { de: "Ich habe eine chronische Erkrankung oder eine psychische oder körperliche Beeinträchtigung", en: "I have a chronic illness or a mental or physical impairment" }
-      - value: careleaver
-        label: { de: "Ich lebe oder lebte in der stationären Jugendhilfe (z. B. Wohngruppe, Pflegefamilie)", en: "I live or lived in residential youth care (e.g. group home, foster family)" }
-      - value: parent
-        label: { de: "Ich habe ein Kind oder Kinder", en: "I have a child or children" }
-      - value: other_hurdles
-        label: { de: "Ich hatte andere Schwierigkeiten in meinem Bildungsweg", en: "I've faced other difficulties in my education" }
-
-  # ---------------------------------------------------------------------------
   - id: source
     type: single
     track: true
@@ -546,6 +561,10 @@ questions:
     title:
       de: "Wie bist du auf ApplicAid aufmerksam geworden?"
       en: "How did you hear about ApplicAid?"
+    # Build 4: Review – ausdrücklich freiwillig (zusätzlich zeigt die Oberfläche bei optionalen Fragen „freiwillig“)
+    help:
+      de: "Freiwillig – du kannst diese Frage überspringen."
+      en: "Optional – you can skip this question."
     options:
       - value: internet
         label: { de: "Internet / Suchmaschine", en: "Internet / search engine" }

@@ -142,3 +142,77 @@ def test_database_on_railway_volume(tmp_path, monkeypatch):
     url = db.database_url()
     assert url == f"sqlite:///{tmp_path / 'vol' / 'usage.db'}"
     assert (tmp_path / "vol").is_dir()
+
+
+# ---------------------------------------------------------------- Build 4
+def test_ended_event_public_only(client):
+    ok = {"run_id": RUN, "event": "ended", "lang": "de", "step": "age", "rule": "under_18"}
+    assert client.post("/api/event", json=ok).status_code == 204
+    assert client.post("/api/event", json={**ok, "step": "phase", "rule": "other_phase"}).status_code == 204
+    # privater Ausstieg darf nie angenommen werden
+    assert client.post("/api/event", json={**ok, "step": "target_group", "rule": "not_target_group"}).status_code == 422
+    assert client.post("/api/event", json={**ok, "rule": "mentoring"}).status_code == 422  # Routing-Regel ist kein Ausstieg
+    assert client.post("/api/event", json={**ok, "step": None}).status_code == 422
+    assert client.post("/api/event", json={**ok, "answers": {"phase": "other"}}).status_code == 422
+    csv_text = client.get(f"/admin/export.csv?token={ADMIN_TOKEN}").content.decode("utf-8-sig")
+    assert ";ended;age;de;under_18;" in csv_text
+
+
+def test_needs_help_event(client):
+    assert client.post("/api/event", json={"run_id": RUN, "event": "needs_help", "lang": "en", "step": "result"}).status_code == 204
+    assert client.post("/api/event", json={"run_id": RUN, "event": "needs_help", "lang": "en", "step": "grades"}).status_code == 422
+    assert client.post("/api/event", json={"run_id": RUN, "event": "needs_help", "lang": "en", "rule": "default"}).status_code == 422
+
+
+def test_private_ending_must_not_be_tracked(tmp_path):
+    d = _copy(tmp_path)
+    rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
+    next(e for e in rules["endings"] if e["id"] == "not_target_group")["track"] = True
+    (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError, match="track: false"):
+        validate(d)
+
+
+def test_logo_path_checked(tmp_path):
+    d = _copy(tmp_path)
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    offers["branding"]["logo"] = "/static/gibt-es-nicht.svg"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError, match="nicht gefunden"):
+        validate(d)
+
+
+def test_public_endings_and_empty_podcast(client):
+    data = client.get("/api/content").json()
+    assert [e["id"] for e in data["rules"]["endings"]] == ["other_phase", "under_18", "not_target_group"]
+    podcast = next(r for r in data["offers"]["resources"] if r["id"] == "podcast")
+    assert podcast["url"] == ""  # wird ausgeblendet, bis das Team den Link liefert
+
+
+# Build 4: Kontaktzeile ausgeblendet (keine E-Mail-Adresse ausgeliefert), Adresse wenn gesetzt geprüft
+def test_contact_email_hidden_and_checked(client, tmp_path):
+    data = client.get("/api/content").json()
+    assert data["offers"]["contact"]["email"] == ""
+    assert "stipendienberatung@" not in client.get("/static/app.js").text  # auch nicht im Ladefehler
+    under18 = next(e for e in data["rules"]["endings"] if e["id"] == "under_18")
+    assert "E-Mail" not in under18["text"]["de"] and under18["links"][0]["url"].startswith("https://")
+    d = _copy(tmp_path)
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    offers["contact"]["email"] = "keine-adresse"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError, match="contact.email"):
+        validate(d)
+
+
+# Build 4: Ratgeber-Ressource übernimmt den Link aus factsheets.yaml statt Platzhalter /angebot
+def test_resource_link_from_factsheet(client, tmp_path):
+    data = client.get("/api/content").json()
+    ratgeber = next(r for r in data["offers"]["resources"] if r["id"] == "ratgeber")
+    assert ratgeber["url"] == data["factsheets"]["ratgeber"]["url"]
+    assert "applicaid.org/angebot" not in ratgeber["url"]
+    d = _copy(tmp_path)
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    next(r for r in offers["resources"] if r["id"] == "ratgeber")["factsheet"] = "gibt_es_nicht"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError, match="unbekanntes Factsheet"):
+        validate(d)

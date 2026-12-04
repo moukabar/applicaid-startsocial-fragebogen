@@ -88,12 +88,19 @@ routing:
       de: "Du weißt, wohin du willst. Eine Mentor:in, die genau dieses Stipendium bekommen hat, begleitet dich durch die Bewerbung."
       en: "You know where you want to go. A mentor who received exactly this scholarship will guide you through the application."
 
-  # 6) Frühe Phase / Schule → Grundlagen-Workshop
+  # 6) Förderung für Schule oder Ausbildung selbst (Build 4: eigener Text, Review)
+  - id: school_apprentice_support
+    when: { q: goal, in: [school_apprentice] }
+    primary: workshop_basics
+    secondary: beratung
+    reason:
+      de: "Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop „Stipendien 101“ lernst du, wie du passende findest – und in der Beratung schauen wir gemeinsam auf deine Situation."
+      en: "There are scholarships and support programmes for school and vocational training too. The 'Scholarships 101' workshop shows you how to find suitable ones – and in a consultation we'll look at your situation together."
+    review: true
+
+  # 7) Frühe Phase: Schule, Ziel ist das spätere Studium → Grundlagen-Workshop
   - id: early_school
-    when:
-      any:
-        - { q: phase, in: [school] }
-        - { q: goal, in: [school_apprentice] }
+    when: { q: phase, in: [school] }
     primary: workshop_basics
     secondary: beratung
     reason:
@@ -111,7 +118,7 @@ routing:
       de: "Du startest bei null – perfekt für den Workshop „Stipendien 101“. Danach klären wir in der Beratung, was konkret zu dir passt."
       en: "You're starting from scratch – perfect for the 'Scholarships 101' workshop. Afterwards, a consultation helps clarify what fits you."
 
-  # 7) Ziel klar, aber Stipendium noch offen → Beratung
+  # 8) Ziel klar, aber Stipendium noch offen → Beratung
   - id: find_scholarship
     when: { q: knows_scholarship, in: ["no", some_ideas] }
     primary: beratung
@@ -119,6 +126,79 @@ routing:
     reason:
       de: "In der Beratung finden wir heraus, welche Stipendien zu deinem Profil passen und wie realistisch deine Chancen sind."
       en: "In a consultation we'll find out which scholarships match your profile and how realistic your chances are."
+
+# =============================================================================
+# AUSSTIEGE (Build 4)
+# Nach jeder Antwort geprüft (Reihenfolge = Priorität). Trifft eine Bedingung zu,
+# endet der Fragebogen mit diesem Text; über "Zurück" lässt sich die Antwort korrigieren.
+# track: true  → anonymes Ereignis "ended" mit dieser id wird gespeichert.
+# track: false → es wird NICHTS gesendet (Pflicht, wenn die Bedingung eine private Frage nutzt).
+# review: true → Text ist ein Entwurf und muss vom Team bestätigt werden.
+# =============================================================================
+endings:
+
+  - id: other_phase
+    track: true
+    review: true
+    when: { q: phase, in: [other] }
+    title: { de: "Danke für dein Interesse!", en: "Thanks for your interest!" }
+    text:
+      de: |
+        Für deine Situation haben wir leider kein passendes Angebot: Unsere Beratung, unser Mentoring und unsere Workshops sind auf Schule, Ausbildung, Studium und Promotion ausgerichtet.
+
+        Allgemeine Informationen rund um Stipendien findest du in unserem Wissensspeicher.
+      en: |
+        Unfortunately we don't have a suitable offer for your situation: our consultations, mentoring and workshops focus on school, vocational training, university studies and PhDs.
+
+        You'll find general information about scholarships in our knowledge base (mostly in German).
+    links:
+      - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
+
+  - id: under_18
+    track: true
+    review: true   # Formulierung kommt vom Team (Jugendschutz)
+    when: { q: age, lte: 17 }
+    title: { de: "Schön, dass du dich schon jetzt informierst!", en: "Great that you're looking into this already!" }
+    text:
+      de: |
+        Aus Gründen des Jugendschutzes beraten wir nur Personen **ab 18 Jahren**.
+
+        Du kannst aber gemeinsam mit deinen Eltern oder einer erwachsenen Vertrauensperson in die Beratung kommen. Buche dafür einfach einen Termin und bring die Person zum Gespräch mit.
+      en: |
+        For youth protection reasons, we only advise people **aged 18 and over**.
+
+        You're welcome to come to a consultation together with your parents or another trusted adult – just book a slot and bring them along.
+    # Build 4: Button zur Beratung statt E-Mail (Team will E-Mails vermeiden)
+    links:
+      - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
+
+  - id: not_target_group
+    track: false   # beruht auf der privaten Zielgruppen-Frage → es wird nichts gesendet
+    review: true   # Satzungs-Hinweis vom Team bestätigen lassen
+    when:
+      all:
+        - { q: target_group, answered: true }
+        - not:
+            any:
+              - { q: target_group, includes: first_gen }
+              - { q: target_group, includes: migration }
+              - { q: target_group, includes: bipoc }
+              - { q: target_group, includes: refugee }
+              - { q: target_group, includes: low_income }
+              - { q: target_group, includes: health }
+              - { q: target_group, includes: careleaver }
+    title: { de: "Danke für deine Offenheit", en: "Thanks for being open with us" }
+    text:
+      de: |
+        ApplicAid unterstützt laut Vereinssatzung Menschen, die auf ihrem Bildungsweg besondere Hürden erleben – zum Beispiel als Erste in der Familie an der Hochschule, mit Fluchterfahrung oder mit wenig Geld. Außerhalb dieser Zielgruppen können wir leider nicht beraten.
+
+        Viele Informationen kannst du dir aber selbst erschließen: Unser Wissensspeicher ist frei zugänglich.
+      en: |
+        Under its statutes, ApplicAid supports people who face particular obstacles in their education – for example as the first in their family at university, with refugee experience or with little money. Unfortunately we can't advise outside these groups.
+
+        You can still explore a lot on your own: our knowledge base is freely accessible (mostly in German).
+    links:
+      - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
 
 default:
   primary: beratung
@@ -158,6 +238,7 @@ hints:
       de: "Das Mentoring dauert etwa sechs Wochen – melde dich so schnell wie möglich an. Frag parallel sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf."
       en: "Mentoring takes about six weeks – sign up as soon as possible. In parallel, ask for reference letters right away: they need the longest lead time."
     sources: [ratgeber]
+    review: true   # Build 4: Mentoring-Dauer vom Mentoring-Team bestätigen
 
   - id: second_degree
     when: { q: prior_degree, in: [second] }
@@ -362,7 +443,6 @@ hints:
         - { q: target_group, includes: low_income }
         - { q: target_group, includes: health }
         - { q: target_group, includes: careleaver }
-        - { q: target_group, includes: other_hurdles }
     title: { de: "Genau dafür gibt es ApplicAid", en: "This is exactly what ApplicAid is for" }
     text:
       de: "Viele Förderwerke suchen ausdrücklich Menschen, deren Weg nicht selbstverständlich war. Durchhaltevermögen, Eigeninitiative und eine klare Motivation sind Stärken, die du in deiner Bewerbung zeigen kannst. Du musst dabei nichts offenlegen, was du nicht möchtest."

@@ -144,6 +144,12 @@ h1:focus, h2:focus { outline: none; }
 .helped { border: 2px dashed var(--c-border); box-shadow: none; }
 .helped-lead { margin: 0 0 12px; font-weight: 600; }
 .btn-helped { white-space: normal; text-align: left; }
+.feedback-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.btn-secondary:disabled, .btn-primary:disabled { opacity: .45; cursor: not-allowed; }
+.option-exclusive { border-style: dashed; }
+.ended h1 { margin-bottom: 14px; }
+.ended p { margin: 0 0 12px; }
+.brand-logo { height: 34px; width: auto; display: block; }
 .helped-thanks { margin: 0; color: var(--c-private-ink); background: var(--c-private); border-radius: 10px; padding: 12px 14px; }
 .disclaimer { font-size: 13px; color: var(--c-muted); border-top: 1px solid var(--c-border); padding-top: 12px; }
 .contact { font-size: 15px; }

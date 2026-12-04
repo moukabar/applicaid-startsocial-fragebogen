@@ -4,6 +4,11 @@
 # weil dort steht, was vor der Anmeldung zu lesen ist.
 # =============================================================================
 
+# Build 4: optionales Logo statt Schriftzug. Datei in static/ legen und Pfad eintragen,
+# z. B. logo: "/static/logo.svg". Leer = Schriftzug „ApplicAid“.
+branding:
+  logo: ""
+
 offers:
   beratung:
     title: { de: "Stipendienberatung", en: "Scholarship consultation" }
@@ -21,6 +26,7 @@ offers:
     summary:
       de: "Eine Mentor:in, die genau dein Stipendium bekommen hat, begleitet dich etwa sechs Wochen durch die Bewerbung – Motivationsschreiben, Lebenslauf und Vorbereitung auf das Auswahlgespräch."
       en: "A mentor who received exactly your scholarship supports you for about six weeks – motivation letter, CV and preparing for the interview."
+    # Build 4: Mentoring-Dauer (5 oder 6 Wochen?) vom Mentoring-Team bestätigen lassen
     facts:
       - { de: "ca. 6 Wochen · 1:1 · kostenlos", en: "approx. 6 weeks · 1:1 · free" }
       - { de: "700+ Mentor:innen, 200+ Stipendien", en: "700+ mentors, 200+ scholarships" }
@@ -55,15 +61,25 @@ resources:
       de: "Über 100 Factsheets zu Förderwerken, Fristen, Bewerbung und speziellen Lebenslagen."
       en: "Over 100 factsheets on foundations, deadlines, applications and specific life situations (mostly in German)."
     url: "https://www.applicaid.org/angebot"
+  # Build 4: Podcast – Link vom Team eintragen; ohne Link wird der Eintrag nicht angezeigt
+  - id: podcast
+    title: { de: "ApplicAid Podcast", en: "ApplicAid podcast (German)" }
+    text:
+      de: "Zum Anhören: Stipendien, Bewerbung und Erfahrungen."
+      en: "To listen to: scholarships, applications and experiences."
+    url: ""
   - id: ratgeber
     title: { de: "Großer Stipendienratgeber (PDF)", en: "Scholarship guide (PDF, German)" }
     text:
       de: "Von der Suche über Motivationsschreiben bis zum Auswahlgespräch."
       en: "From searching to motivation letters to selection interviews."
-    url: "https://www.applicaid.org/angebot"
+    # Build 4: Link kommt aus factsheets.yaml (vorher Platzhalter /angebot)
+    factsheet: ratgeber
 
+# Build 4: Kontaktzeile „Fragen? Schreib uns: …“ – leer = ausgeblendet (Team will E-Mails vermeiden).
+# Zum Wiedereinblenden Adresse eintragen, z. B. "stipendienberatung@applicaid.org".
 contact:
-  email: "stipendienberatung@applicaid.org"
+  email: ""
   english_note:
     de: ""
     en: "Most ApplicAid pages are in German. Consultations are also possible in English – just choose English when you book."

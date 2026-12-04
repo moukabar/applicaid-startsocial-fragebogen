@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 3)
+# ApplicAid – Stipendien-Orientierung (Build 4)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -36,12 +36,23 @@ Tests: `bash test.sh`. Die JS-Tests laufen nur, wenn Node.js installiert ist.
 | Name, E-Mail, IP-Adresse, User-Agent | **Nein** (Server läuft mit `--no-access-log`, keine Spalten dafür) |
 | Cookies / localStorage | **Nein**. Eine Zufalls-ID pro Durchlauf liegt nur im Arbeitsspeicher der Seite. |
 | Zielgruppe (Art. 9 DSGVO) und Aufenthaltsstatus | **Nein**. Die Antworten verlassen den Browser nie. Der Server lehnt sie ab, und Hinweise, die darauf beruhen, werden nicht gezählt. |
-| Datum und **sekundengenauer Zeitstempel** (seit Build 2), Sprache, besuchte Fragen, Empfehlung, Klicks auf Angebote, Klick auf „Das hat mir geholfen“ (seit Build 3) | Ja |
+| Datum und **sekundengenauer Zeitstempel** (seit Build 2), Sprache, besuchte Fragen, Empfehlung, Klicks auf Angebote, Rückmeldung „geholfen“ / „brauche noch Hilfe“ (seit Build 3/4), Ausstieg „unter 18“ bzw. „Etwas anderes“ (seit Build 4) | Ja |
+| Ausstieg wegen fehlender Satzungs-Zielgruppe | **Nein**, beruht auf der privaten Zielgruppen-Frage; in der CSV endet der Durchlauf nur nach dieser Frage |
 | Grobe Antworten (Bildungsphase, **Altersgruppe** statt Alter, Notenband, Anliegen …) | Ja, anonym |
 
 **Hinweis zum Zeitstempel (Build 2):** Wer weiß, wann eine bestimmte Person den Fragebogen ausgefüllt hat, kann deren Zeilen in der CSV wiederfinden. Die CSV deshalb nur intern weitergeben. Falls nötig, lässt sich der Zeitstempel später auf Stunden runden.
 
 Die Whitelist ergibt sich aus `track: true` in `content/questions.yaml` und wird **serverseitig** erzwungen. Die Inhaltsprüfung verhindert außerdem, dass eine öffentliche Hinweis- oder Regel-ID von einer privaten Frage abhängt. Sonst würde die gesendete ID die private Antwort verraten.
+
+## Ablauf und Ausstiege (seit Build 4)
+Reihenfolge: **Bildungsphase → Alter → Zielgruppe → restliche Fragen**. Alter und Zielgruppe sind Pflichtfragen. Der Fragebogen endet vorzeitig mit einem eigenen Hinweis, wenn:
+- bei der Bildungsphase „Etwas anderes“ gewählt wird (`other_phase`),
+- die Person jünger als 18 ist (`under_18`, Jugendschutz),
+- keine Satzungs-Zielgruppe zutrifft (`not_target_group`). Dabei wird nichts gesendet.
+
+Über „Antwort ändern“ kommt man zur Frage zurück. Die Texte stehen in `content/rules.yaml` unter `endings`.
+
+**CSV-Ereignisse (Spalte `event`):** `start`, `step` (Frage angezeigt), `complete` (Ergebnis), `cta` (Klick auf Angebot/Link), `helped`, `needs_help`, `ended` (Grund in der Spalte `rule`).
 
 ## Inhalte pflegen (ohne Programmieren)
 
@@ -51,7 +62,7 @@ Alle Texte und Regeln stehen in `content/`:
 |---|---|
 | `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln |
 | `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt) und Hinweise (alle passenden werden gezeigt) |
-| `offers.yaml` | Beratung, Mentoring, Workshops: Texte, Links, Disclaimer |
+| `offers.yaml` | Beratung, Mentoring, Workshops: Texte, Links, Disclaimer; Logo (`branding.logo`), Podcast-Link (`resources` → `podcast`), Kontaktzeile (`contact.email`, leer = ausgeblendet). Ressourcen können mit `factsheet: <kennung>` den Link aus `factsheets.yaml` übernehmen |
 | `factsheets.yaml` | Quellen (Factsheets) mit optionalem direktem Link, sortiert nach Häufigkeit der Zitate |
 
 **Factsheet-Links nachtragen:** In `content/factsheets.yaml` bei `url:` den direkten Link eintragen. Die Liste ist nach Wichtigkeit sortiert, oben stehen die am häufigsten zitierten Factsheets. Mit Link wird die Quellenangabe im Fragebogen klickbar, ohne Link bleibt sie Text. Nach Änderungen an Quellenangaben `python -m app.factsheets` ausführen: Der Befehl zählt neu, sortiert neu und behält alle Links.

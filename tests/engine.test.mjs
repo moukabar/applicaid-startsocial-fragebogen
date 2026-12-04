@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   evalCond, resolve, nextQuestion, route, matchHints, trackedAnswers, publicHintIds, remainingSemesters, bucket,
+  checkEnding, toggleMulti,
 } from "../static/engine.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -125,8 +126,10 @@ test("Sichtbarkeit: abhängige Antworten verschwinden, wenn sich frühere Antwor
     assert.ok(!(id in clean), id);
     assert.ok(!visible.some((q) => q.id === id), id);
   }
-  assert.equal(nextQuestion(questions, changed, "knows_scholarship", named).id, "age");
+  assert.equal(nextQuestion(questions, changed, "knows_scholarship", named).id, "citizenship");
   assert.equal(nextQuestion(questions, base, null, named).id, "phase");
+  // Build 4: Ausschlussfragen stehen vorn
+  assert.deepEqual(questions.slice(0, 3).map((q) => q.id), ["phase", "age", "target_group"]);
 });
 
 test("Bedingungen: unbeantwortet erfüllt keinen Vergleich, not kehrt um", () => {
@@ -149,6 +152,7 @@ test("Rechenhilfe und Altersgruppen", () => {
 test("Zufallsdurchläufe: jede Antwortkombination führt zu gültiger Empfehlung", () => {
   const offers = new Set(Object.keys(content.offers.offers));
   const seenRules = new Set();
+  let endedRuns = 0;
   // mulberry32: deterministischer, gut verteilter Zufall (reproduzierbare Tests)
   let seed = 42;
   const rnd = (n) => {
@@ -165,13 +169,19 @@ test("Zufallsdurchläufe: jede Antwortkombination führt zu gültiger Empfehlung
       if (q.type === "single") {
         if (!(q.optional && rnd(5) === 0)) answers[q.id] = String(q.options[rnd(q.options.length)].value);
       } else if (q.type === "multi") {
-        const pick = q.options.filter(() => rnd(4) === 0).map((o) => o.value);
-        if (pick.length) answers[q.id] = pick;
+        let pick = new Set();
+        for (const o of q.options) if (rnd(4) === 0) pick = toggleMulti(q, pick, o.value);
+        if (!pick.size && !q.optional) pick = new Set([q.options[rnd(q.options.length)].value]);
+        if (pick.size) answers[q.id] = [...pick];
       } else if (!(q.optional && rnd(5) === 0)) {
         answers[q.id] = q.min + rnd(q.max - q.min + 1);
       }
+      // Build 4: Ausstieg beendet den Durchlauf
+      const clean0 = resolve(questions, answers, named).answers;
+      if (checkEnding(rules, clean0)) { endedRuns++; q = null; break; }
       q = nextQuestion(questions, answers, q.id, named);
     }
+    if (checkEnding(rules, resolve(questions, answers, named).answers)) continue;
     assert.ok(guard < 50, "Endlosschleife im Fragenablauf");
     const { rec, clean } = run(answers);
     assert.ok(offers.has(rec.primary));
@@ -181,6 +191,55 @@ test("Zufallsdurchläufe: jede Antwortkombination führt zu gültiger Empfehlung
     const tracked = trackedAnswers(questions, clean);
     assert.ok(!("target_group" in tracked) && !("resident" in tracked));
   }
+  assert.ok(endedRuns > 0 && endedRuns < 20000, "Ausstiege sollten vorkommen, aber nicht immer");
   const allRules = rules.routing.map((r) => r.id);
   for (const r of allRules) assert.ok(seenRules.has(r), `Regel nie erreicht: ${r}`);
+});
+
+// ---------------------------------------------------------------- Build 4
+test("Ausstieg: „Etwas anderes“ und unter 18 (öffentlich gezählt)", () => {
+  const e1 = checkEnding(rules, { phase: "other" });
+  assert.equal(e1.id, "other_phase");
+  assert.equal(e1.track, true);
+  const e2 = checkEnding(rules, { phase: "bachelor", age: 17 });
+  assert.equal(e2.id, "under_18");
+  assert.equal(checkEnding(rules, { phase: "bachelor", age: 18 }), null);
+  assert.equal(checkEnding(rules, { phase: "bachelor" }), null, "vor der Altersfrage kein Ausstieg");
+});
+
+test("Ausstieg: keine Satzungs-Zielgruppe → privat, nichts wird gesendet", () => {
+  const base4 = { phase: "bachelor", age: 25 };
+  assert.equal(checkEnding(rules, base4), null, "vor der Zielgruppen-Frage kein Ausstieg");
+  const none = checkEnding(rules, { ...base4, target_group: ["none"] });
+  assert.equal(none.id, "not_target_group");
+  assert.equal(none.track, false);
+  assert.equal(checkEnding(rules, { ...base4, target_group: ["parent"] }).id, "not_target_group", "Kind allein ist keine Satzungs-Zielgruppe");
+  assert.equal(checkEnding(rules, { ...base4, target_group: ["parent", "first_gen"] }), null);
+  for (const g of ["first_gen", "migration", "bipoc", "refugee", "low_income", "health", "careleaver"]) {
+    assert.equal(checkEnding(rules, { ...base4, target_group: [g] }), null, g);
+  }
+});
+
+test("Zielgruppe: Pflichtfrage, „Nichts davon“ schließt andere aus, „andere Schwierigkeiten“ entfernt", () => {
+  const q = questions.find((x) => x.id === "target_group");
+  assert.ok(!q.optional);
+  assert.ok(!q.options.some((o) => o.value === "other_hurdles"));
+  let sel = toggleMulti(q, new Set(), "first_gen");
+  sel = toggleMulti(q, sel, "health");
+  assert.deepEqual([...sel].sort(), ["first_gen", "health"]);
+  sel = toggleMulti(q, sel, "none");
+  assert.deepEqual([...sel], ["none"]);
+  sel = toggleMulti(q, sel, "migration");
+  assert.deepEqual([...sel], ["migration"]);
+  assert.ok(!questions.find((x) => x.id === "age").optional, "Alter ist Pflicht (Jugendschutz)");
+});
+
+test("Förderung für Schule/Ausbildung: eigener Begründungstext", () => {
+  const r1 = route(rules, { phase: "school", goal: "school_apprentice", knows_scholarship: "no" });
+  assert.equal(r1.rule, "school_apprentice_support");
+  assert.ok(!r1.reason.de.includes("so früh"));
+  const r2 = route(rules, { phase: "apprenticeship", goal: "school_apprentice", knows_scholarship: "no" });
+  assert.equal(r2.rule, "school_apprentice_support");
+  const r3 = route(rules, { phase: "school", goal: "study_de", knows_scholarship: "no" });
+  assert.equal(r3.rule, "early_school");
 });

@@ -7,6 +7,8 @@ keine private Angabe über eine gesendete ID nach außen dringen kann.
 """
 from __future__ import annotations
 
+import re
+
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -37,6 +39,8 @@ class Content:
     # Build 1: Whitelist für das Tracking – nur diese Felder/Werte nimmt der Server an.
     tracked_values: dict[str, set[str]] = field(default_factory=dict)
     public_hint_ids: set[str] = field(default_factory=set)
+    # Build 4: Ausstiege, deren id gesendet werden darf (track: true)
+    public_ending_ids: set[str] = field(default_factory=set)
     rule_ids: set[str] = field(default_factory=set)
     question_ids: list[str] = field(default_factory=list)
 
@@ -136,7 +140,7 @@ def _walk_condition(cond: Any, where: str, qmap: dict[str, dict], named: dict[st
             if op == "in" and q["type"] == "multi":
                 errors.append(f"{where}: für Mehrfachauswahl '{qid}' bitte 'includes' nutzen")
             for v in vals:
-                if str(v) not in _option_values(q):
+                if q["type"] in ("single", "multi") and str(v) not in _option_values(q):
                     errors.append(f"{where}: Frage '{qid}' hat keine Option '{v}'")
         elif op in ("gte", "lte"):
             if q["type"] != "number":
@@ -229,6 +233,8 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
                     errors.append(f"{where}: doppelter Optionswert '{v}'")
                 seen.add(v)
                 _check_i18n(o.get("label"), f"{where}.option {v}", errors)
+                if o.get("exclusive") and q.get("type") != "multi":
+                    errors.append(f"{where}.option {v}: 'exclusive' nur bei Mehrfachauswahl")
         if q.get("type") == "number":
             if q.get("track") and not q.get("track_buckets"):
                 errors.append(f"{where}: Zahlenfragen werden nur als Gruppen (track_buckets) gespeichert")
@@ -301,6 +307,58 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             if not str(link.get("url", "")).startswith("https://"):
                 errors.append(f"{where}: Link muss mit https:// beginnen")
 
+    # Build 4: Ausstiege prüfen
+    public_endings: set[str] = set()
+    ending_ids: set[str] = set()
+    for idx, e in enumerate(rules.get("endings") or []):
+        eid = e.get("id", f"#{idx}")
+        where = f"rules.endings.{eid}"
+        if eid in ending_ids or eid in rule_ids:
+            errors.append(f"{where}: id doppelt (auch nicht gleich einer Routing-Regel benennen)")
+        ending_ids.add(eid)
+        if "track" not in e:
+            errors.append(f"{where}: 'track' muss explizit true oder false sein")
+        refs = _walk_condition(e.get("when"), f"{where}.when", qmap, named, errors)
+        if refs & private_q and e.get("track"):
+            errors.append(f"{where}: nutzt private Frage ({', '.join(sorted(refs & private_q))}) → 'track: false' setzen, "
+                          "sonst verrät das gesendete Ereignis die Antwort")
+        if e.get("track"):
+            public_endings.add(eid)
+        _check_i18n(e.get("title"), f"{where}.title", errors)
+        _check_i18n(e.get("text"), f"{where}.text", errors)
+        for link in e.get("links", []):
+            if not str(link.get("url", "")).startswith("https://"):
+                errors.append(f"{where}: Link muss mit https:// beginnen")
+            _check_i18n(link.get("label"), f"{where}.link.label", errors)
+
+    # Build 4: optionales Logo (Pfad unter /static/, Datei muss existieren)
+    # Build 4: Kontaktadresse ist optional (leer = Zeile ausgeblendet), wenn gesetzt muss sie plausibel sein
+    email = str((offers.get("contact") or {}).get("email") or "").strip()
+    if email and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        errors.append(f"offers.contact.email: '{email}' ist keine gültige Adresse (leer lassen zum Ausblenden)")
+    logo = str((offers.get("branding") or {}).get("logo") or "").strip()
+    if logo:
+        if not logo.startswith("/static/") or ".." in logo:
+            errors.append("offers.branding.logo: Pfad muss mit /static/ beginnen, z. B. /static/logo.svg")
+        elif not (content_dir.parent / logo.lstrip("/")).is_file():
+            errors.append(f"offers.branding.logo: Datei {logo} nicht gefunden (in den Ordner static/ legen)")
+
+    # Build 4: Ressourcen ohne Link werden ausgeblendet; mit Link nur https://
+    # Build 4: 'factsheet: <kennung>' übernimmt den Link aus factsheets.yaml (eine Pflegestelle,
+    # kein Ersatzlink auf /angebot – fehlt der Factsheet-Link, wird der Eintrag ausgeblendet)
+    for r in offers.get("resources") or []:
+        fid = r.get("factsheet")
+        if fid:
+            if fid not in fs_map:
+                errors.append(f"offers.resources.{r.get('id')}.factsheet: unbekanntes Factsheet '{fid}'")
+            elif r.get("url"):
+                errors.append(f"offers.resources.{r.get('id')}: entweder 'url' oder 'factsheet' angeben, nicht beides")
+            else:
+                r["url"] = fs_map[fid]["url"]
+        url = str(r.get("url") or "")
+        if url and not url.startswith("https://"):
+            errors.append(f"offers.resources.{r.get('id')}: url muss leer sein oder mit https:// beginnen")
+
     if errors:
         raise ContentError("Fehler in den Inhaltsdateien:\n- " + "\n- ".join(errors))
 
@@ -317,6 +375,7 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
         factsheets=fs_map,
         tracked_values=tracked,
         public_hint_ids=public_hints,
+        public_ending_ids=public_endings,
         rule_ids=rule_ids,
         question_ids=[q["id"] for q in questions],
     )

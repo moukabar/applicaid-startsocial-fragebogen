@@ -6,13 +6,13 @@
 // =============================================================================
 import {
   isAnswered, resolve, nextQuestion, route, matchHints, trackedAnswers,
-  publicHintIds, remainingSemesters, t,
+  publicHintIds, remainingSemesters, t, checkEnding, toggleMulti,
 } from "./engine.js";
 
 const UI = {
   de: {
     loading: "Lädt …",
-    loadError: "Der Fragebogen konnte nicht geladen werden. Bitte lade die Seite neu oder schreib uns an stipendienberatung@applicaid.org.",
+    loadError: "Der Fragebogen konnte nicht geladen werden. Bitte lade die Seite neu.",
     next: "Weiter", back: "Zurück", skip: "Überspringen", noAnswer: "Keine Angabe",
     questionOf: (i, n) => `Frage ${i} von ${n}`,
     explainFallback: "Was heißt das?", source: "Quelle", review: "Fachlich noch zu prüfen",
@@ -30,10 +30,13 @@ const UI = {
     helpedLead: "Hat dir die Orientierung schon gereicht?",
     helpedButton: "Das hat mir geholfen, keine weitere Hilfe benötigt.",
     helpedThanks: "Danke für deine Rückmeldung! Schön, dass wir dir weiterhelfen konnten. Du kannst jederzeit wiederkommen.",
+    needsHelpButton: "Ich brauche noch weitere Hilfe",
+    needsHelpText: (title) => `Danke für deine Rückmeldung! Am besten passt für dich: ${title}.`,
+    endedBack: "Antwort ändern",
   },
   en: {
     loading: "Loading …",
-    loadError: "The questionnaire couldn't be loaded. Please reload the page or email stipendienberatung@applicaid.org.",
+    loadError: "The questionnaire couldn't be loaded. Please reload the page.",
     next: "Next", back: "Back", skip: "Skip", noAnswer: "Prefer not to say",
     questionOf: (i, n) => `Question ${i} of ${n}`,
     explainFallback: "What does this mean?", source: "Source", review: "Needs expert review",
@@ -51,6 +54,9 @@ const UI = {
     helpedLead: "Was this guidance enough for you?",
     helpedButton: "This helped – I don’t need any further support.",
     helpedThanks: "Thanks for letting us know! Glad we could help – you’re welcome back any time.",
+    needsHelpButton: "I need more support",
+    needsHelpText: (title) => `Thanks for letting us know! The best fit for you: ${title}.`,
+    endedBack: "Change answer",
   },
 };
 
@@ -64,7 +70,9 @@ const state = {
   runId: newRunId(),
   sentSteps: new Set(),
   completed: false,
-  helped: false, // Build 3: „Das hat mir geholfen“ wurde in diesem Durchlauf geklickt
+  feedback: null, // Build 3/4: "helped" | "needs_help" – einmal pro Durchlauf
+  ending: null, // Build 4: aktiver Ausstieg (rules.endings)
+  sentEndings: new Set(),
   embedded: false,
 };
 
@@ -201,6 +209,7 @@ function render() {
   $main.replaceChildren();
   if (state.screen === "intro") renderIntro();
   else if (state.screen === "question") renderQuestion();
+  else if (state.screen === "ended") renderEnded();
   else renderResult();
   updateProgress();
   const heading = $main.querySelector("h1, h2");
@@ -214,7 +223,7 @@ function render() {
 
 function updateProgress() {
   let pct = 0;
-  if (state.screen === "result") pct = 100;
+  if (state.screen === "result" || state.screen === "ended") pct = 100;
   else if (state.screen === "question") {
     const { visible } = resolved();
     const idx = visible.findIndex((q) => q.id === state.currentId);
@@ -262,10 +271,24 @@ function advance() {
   // Antworten auf inzwischen ausgeblendete Fragen verwerfen
   state.answers = resolved().answers;
   state.history.push(state.currentId);
+  // Build 4: Ausstieg prüfen (z. B. unter 18, „Etwas anderes“, keine Satzungs-Zielgruppe)
+  const ending = checkEnding(state.content.rules, state.answers);
+  if (ending) {
+    state.ending = ending;
+    state.screen = "ended";
+    // Nur öffentliche Ausstiege werden gezählt; track: false sendet nichts (private Frage)
+    if (ending.track && !state.sentEndings.has(ending.id)) {
+      state.sentEndings.add(ending.id);
+      send("ended", { step: state.currentId, rule: ending.id });
+    }
+    render();
+    return;
+  }
   goTo(nextQuestion(state.content.questions, state.answers, state.currentId, named()));
 }
 
 function back() {
+  state.ending = null; // Build 4: Ausstieg verlassen
   const prev = state.history.pop();
   if (prev === undefined) {
     state.screen = "intro";
@@ -345,22 +368,31 @@ function renderSingle(q, optional) {
 
 function renderMulti(q) {
   const L = state.lang;
-  const selected = new Set(state.answers[q.id] || []);
+  let selected = new Set(state.answers[q.id] || []);
   const list = el("div", { class: "options", role: "group", "aria-labelledby": "q-title" });
   const nextBtn = el("button", { type: "button", class: "btn btn-primary", onclick: () => {
+    if (!selected.size && !q.optional) return; // Build 4: Pflichtfrage
     if (selected.size) state.answers[q.id] = Array.from(selected); else delete state.answers[q.id];
     advance();
   } });
-  const updateNext = () => { nextBtn.textContent = selected.size ? `${ui("next")}\u00a0→` : ui("skip"); };
+  const buttons = [];
+  const updateNext = () => {
+    // Build 4: Pflicht-Mehrfachauswahl → „Weiter“ erst nach einer Auswahl
+    if (q.optional) nextBtn.textContent = selected.size ? `${ui("next")}\u00a0→` : ui("skip");
+    else nextBtn.textContent = `${ui("next")}\u00a0→`;
+    nextBtn.disabled = !q.optional && !selected.size;
+    buttons.forEach(([b, v]) => b.setAttribute("aria-pressed", String(selected.has(v))));
+  };
   for (const o of q.options) {
     const btn = el("button", {
-      type: "button", class: "option option-multi", "aria-pressed": String(selected.has(o.value)),
+      type: "button", class: o.exclusive ? "option option-multi option-exclusive" : "option option-multi",
+      "aria-pressed": String(selected.has(o.value)),
     }, el("span", { class: "box", "aria-hidden": "true" }), el("span", {}, t(o.label, L)));
     btn.addEventListener("click", () => {
-      if (selected.has(o.value)) selected.delete(o.value); else selected.add(o.value);
-      btn.setAttribute("aria-pressed", String(selected.has(o.value)));
+      selected = toggleMulti(q, selected, o.value); // Build 4: exklusive Option („Nichts davon“)
       updateNext();
     });
+    buttons.push([btn, o.value]);
     list.append(btn);
   }
   updateNext();
@@ -438,7 +470,7 @@ function renderResult() {
       offerCard(rec.primary, offers[rec.primary], true, t(rec.reason, L)),
       rec.secondary ? el("h3", { class: "also" }, ui("alsoUseful")) : null,
       rec.secondary ? offerCard(rec.secondary, offers[rec.secondary], false) : null,
-      L === "en" && t(c.offers.contact.english_note, L) ? el("p", { class: "note" }, t(c.offers.contact.english_note, L)) : null,
+      L === "en" && t((c.offers.contact || {}).english_note, L) ? el("p", { class: "note" }, t(c.offers.contact.english_note, L)) : null,
     ),
   );
 
@@ -450,15 +482,14 @@ function renderResult() {
     ));
   }
 
-  section.append(renderHelped());
+  section.append(renderFeedback(rec));
 
   section.append(el("div", { class: "card" },
     el("h2", {}, ui("resourcesTitle")),
-    el("ul", { class: "resources" }, (c.offers.resources || []).map((r) => el("li", {},
+    el("ul", { class: "resources" }, (c.offers.resources || []).filter((r) => r.url).map((r) => el("li", {},
       el("a", { href: r.url, target: "_blank", rel: "noopener", onclick: () => send("cta", { cta: r.id }) }, t(r.title, L)),
       " – ", t(r.text, L)))),
-    el("p", { class: "contact" }, ui("contact"), " ",
-      el("a", { href: `mailto:${c.offers.contact.email}` }, c.offers.contact.email)),
+    contactLine(c),
     el("p", { class: "disclaimer" }, t(c.offers.disclaimer, L)),
     el("div", { class: "actions" },
       el("button", { type: "button", class: "btn btn-ghost", onclick: back }, "←\u00a0", ui("editAnswers")),
@@ -469,22 +500,65 @@ function renderResult() {
   $main.append(section);
 }
 
-// Build 3: Effektivität messen – einmal pro Durchlauf, danach ersetzt ein Dank den Button
-function renderHelped() {
+// Build 3/4: Effektivität messen – „geholfen“ oder „brauche noch Hilfe“, einmal pro Durchlauf
+function renderFeedback(rec) {
+  const L = state.lang;
   const box = el("div", { class: "card helped" });
-  const thanks = () => box.replaceChildren(el("p", { class: "helped-thanks", role: "status" }, "✓\u00a0", ui("helpedThanks")));
-  if (state.helped) {
-    thanks();
+  const offer = state.content.offers.offers[rec.primary];
+  const show = () => {
+    if (state.feedback === "helped") {
+      box.replaceChildren(el("p", { class: "helped-thanks", role: "status" }, "✓ ", ui("helpedThanks")));
+    } else {
+      box.replaceChildren(
+        el("p", { class: "helped-lead", role: "status" }, ui("needsHelpText", t(offer.title, L))),
+        el("a", {
+          class: "btn btn-primary", href: offer.url, target: "_blank", rel: "noopener",
+          onclick: () => send("cta", { cta: rec.primary }),
+        }, t(offer.cta, L), " ↗"),
+      );
+    }
+  };
+  if (state.feedback) {
+    show();
   } else {
+    const choose = (kind) => { state.feedback = kind; send(kind, { step: "result" }); show(); };
     box.append(
       el("p", { class: "helped-lead" }, ui("helpedLead")),
-      el("button", {
-        type: "button", class: "btn btn-secondary btn-helped",
-        onclick: () => { state.helped = true; send("helped", { step: "result" }); thanks(); },
-      }, ui("helpedButton")),
+      el("div", { class: "feedback-buttons" },
+        el("button", { type: "button", class: "btn btn-secondary btn-helped", onclick: () => choose("helped") }, ui("helpedButton")),
+        el("button", { type: "button", class: "btn btn-secondary btn-helped", onclick: () => choose("needs_help") }, ui("needsHelpButton")),
+      ),
     );
   }
   return box;
+}
+
+// Build 4: Kontaktzeile nur, wenn offers.yaml → contact.email gesetzt ist.
+// Grund: Das Team will E-Mails vermeiden; leer = Zeile ausgeblendet.
+function contactLine(c) {
+  const email = ((c.offers.contact || {}).email || "").trim();
+  if (!email) return null;
+  return el("p", { class: "contact" }, ui("contact"), " ", el("a", { href: `mailto:${email}` }, email));
+}
+
+// Build 4: Ausstiegs-Seite (z. B. unter 18) – „Zurück“ erlaubt, die Antwort zu korrigieren
+function renderEnded() {
+  const L = state.lang;
+  const e = state.ending;
+  const c = state.content;
+  $main.append(el("section", { class: "card ended" },
+    el("h1", {}, t(e.title, L), reviewBadge(e)),
+    rich(t(e.text, L)),
+    e.links && e.links.length ? el("p", { class: "links" }, e.links.map((lk, i) => [
+      i ? " " : "", el("a", { class: "btn btn-secondary", href: lk.url, target: "_blank", rel: "noopener" }, t(lk.label, L), " ↗"),
+    ])) : null,
+    contactLine(c),
+    el("div", { class: "actions" },
+      el("button", { type: "button", class: "btn btn-ghost", onclick: back }, "← ", ui("endedBack")),
+      el("div", { class: "spacer" }),
+      el("button", { type: "button", class: "btn btn-secondary", onclick: restart }, ui("restart")),
+    ),
+  ));
 }
 
 function offerCard(id, offer, primary, reason) {
@@ -523,7 +597,9 @@ function restart() {
   state.runId = newRunId();
   state.sentSteps = new Set();
   state.completed = false;
-  state.helped = false;
+  state.feedback = null;
+  state.ending = null;
+  state.sentEndings = new Set();
   state.screen = "intro";
   state.currentId = null;
   render();
@@ -536,6 +612,14 @@ function initialLang() {
   const param = new URLSearchParams(location.search).get("lang");
   if (param === "de" || param === "en") return param;
   return (navigator.language || "de").toLowerCase().startsWith("de") ? "de" : "en";
+}
+
+// Build 4: Logo statt Schriftzug, wenn in offers.yaml → branding.logo hinterlegt
+function applyBranding() {
+  const logo = ((state.content.offers || {}).branding || {}).logo;
+  if (!logo) return;
+  const brand = document.querySelector(".brand");
+  brand.replaceChildren(el("img", { src: logo, alt: "ApplicAid", class: "brand-logo" }));
 }
 
 async function init() {
@@ -551,6 +635,7 @@ async function init() {
     const res = await fetch("/api/content", { headers: { Accept: "application/json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     state.content = await res.json();
+    applyBranding();
     render();
   } catch (err) {
     $main.replaceChildren(el("p", { class: "error" }, UI[state.lang].loadError));

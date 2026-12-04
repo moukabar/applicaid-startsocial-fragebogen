@@ -83,6 +83,32 @@ export function route(rules, answers) {
   return { rule: "default", primary: d.primary, secondary: d.secondary || null, reason: d.reason };
 }
 
+/**
+ * Build 4: Ausstieg prüfen – erster passender Eintrag aus rules.endings oder null.
+ * Wird nach jeder Antwort mit den bereinigten Antworten aufgerufen.
+ */
+export function checkEnding(rules, answers) {
+  const named = rules.conditions || {};
+  for (const e of rules.endings || []) {
+    if (evalCond(e.when, answers, named)) return e;
+  }
+  return null;
+}
+
+/** Build 4: Mehrfachauswahl mit exklusiver Option („Nichts davon“) umschalten. */
+export function toggleMulti(question, selected, value) {
+  const next = new Set(selected);
+  const opt = (question.options || []).find((o) => String(o.value) === String(value));
+  if (next.has(value)) {
+    next.delete(value);
+    return next;
+  }
+  if (opt && opt.exclusive) return new Set([value]);
+  for (const o of question.options || []) if (o.exclusive) next.delete(o.value);
+  next.add(value);
+  return next;
+}
+
 /** Alle passenden Hinweise in YAML-Reihenfolge. */
 export function matchHints(rules, answers) {
   const named = rules.conditions || {};
