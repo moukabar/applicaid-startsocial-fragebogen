@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   evalCond, resolve, nextQuestion, route, matchHints, trackedAnswers, publicHintIds, remainingSemesters, bucket,
-  checkEnding, toggleMulti,
+  checkEnding, toggleMulti, questionTitle, calculatorShowsMaster,
 } from "../static/engine.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -242,4 +242,42 @@ test("Förderung für Schule/Ausbildung: eigener Begründungstext", () => {
   assert.equal(r2.rule, "school_apprentice_support");
   const r3 = route(rules, { phase: "school", goal: "study_de", knows_scholarship: "no" });
   assert.equal(r3.rule, "early_school");
+});
+
+// Build 5: Master-Pläne steuern Titel und Rechenhilfe der Regelstudienzeit-Frage
+test("Regelstudienzeit: Titel und Master-Feld je nach Phase und Master-Plänen", () => {
+  const rs = questions.find((x) => x.id === "remaining_semesters");
+  const vis = (a) => resolve(questions, a, named).visible.map((q) => q.id);
+  // Master-Frage nur im Bachelor, vor der Regelstudienzeit
+  const bach = vis({ ...base, phase: "bachelor" });
+  assert.ok(bach.indexOf("master_plan") >= 0 && bach.indexOf("master_plan") < bach.indexOf("remaining_semesters"));
+  assert.ok(!vis({ ...base, phase: "master" }).includes("master_plan"));
+  assert.ok(!vis({ ...base, phase: "state_exam" }).includes("master_plan"));
+  const title = (a) => questionTitle(rs, resolve(questions, a, named).answers, named).de;
+  assert.match(title({ ...base, phase: "bachelor", master_plan: "direct" }), /inklusive des Masters/);
+  for (const mp of ["later", "no", "unsure"]) {
+    assert.match(title({ ...base, phase: "bachelor", master_plan: mp }), /dein Bachelor noch/);
+  }
+  assert.match(title({ ...base, phase: "master" }), /jetziger Studiengang/);
+  assert.match(title({ ...base, phase: "state_exam" }), /jetziger Studiengang/);
+  // Antwort aus dem Bachelor bleibt nach Phasenwechsel nicht hängen
+  assert.match(title({ ...base, phase: "master", master_plan: "direct" }), /jetziger Studiengang/);
+  const calc = (a) => calculatorShowsMaster(rs, resolve(questions, a, named).answers, named);
+  assert.equal(calc({ ...base, phase: "bachelor", master_plan: "direct" }), true);
+  assert.equal(calc({ ...base, phase: "bachelor", master_plan: "unsure" }), false);
+  assert.equal(calc({ ...base, phase: "master" }), false);
+  // ohne calculator_master_if wie bisher immer sichtbar
+  assert.equal(calculatorShowsMaster({ calculator: true }, {}, named), true);
+});
+
+test("Hinweis „Master kann Zeitfenster verlängern“ nur bei unsicheren Master-Plänen und wenig Zeit", () => {
+  const h = (a) => run(a).hints;
+  assert.ok(h({ ...base, phase: "bachelor", master_plan: "unsure", remaining_semesters: 1 }).includes("master_extends_window"));
+  assert.ok(h({ ...base, phase: "bachelor", master_plan: "unsure", remaining_semesters: 3 }).includes("master_extends_window"));
+  assert.ok(!h({ ...base, phase: "bachelor", master_plan: "unsure", remaining_semesters: 4 }).includes("master_extends_window"));
+  assert.ok(!h({ ...base, phase: "bachelor", master_plan: "direct", remaining_semesters: 1 }).includes("master_extends_window"));
+  assert.ok(!h({ ...base, phase: "master", master_plan: "unsure", remaining_semesters: 1 }).includes("master_extends_window"));
+  // anonym gezählt: master_plan steht in den übertragenen Antworten
+  const sent = trackedAnswers(questions, run({ ...base, phase: "bachelor", master_plan: "later" }).clean);
+  assert.equal(sent.master_plan, "later");
 });

@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 4)
+# ApplicAid – Stipendien-Orientierung (Build 5)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -60,7 +60,7 @@ Alle Texte und Regeln stehen in `content/`:
 
 | Datei | Inhalt |
 |---|---|
-| `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln |
+| `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln; seit Build 5 Fragetitel je nach früheren Antworten (`title_variants`) und Master-Feld der Rechenhilfe nur bei Bedarf (`calculator_master_if`) |
 | `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt) und Hinweise (alle passenden werden gezeigt) |
 | `offers.yaml` | Beratung, Mentoring, Workshops: Texte, Links, Disclaimer; Logo (`branding.logo`), Podcast-Link (`resources` → `podcast`), Kontaktzeile (`contact.email`, leer = ausgeblendet). Ressourcen können mit `factsheet: <kennung>` den Link aus `factsheets.yaml` übernehmen |
 | `factsheets.yaml` | Quellen (Factsheets) mit optionalem direktem Link, sortiert nach Häufigkeit der Zitate |
@@ -68,6 +68,10 @@ Alle Texte und Regeln stehen in `content/`:
 **Factsheet-Links nachtragen:** In `content/factsheets.yaml` bei `url:` den direkten Link eintragen. Die Liste ist nach Wichtigkeit sortiert, oben stehen die am häufigsten zitierten Factsheets. Mit Link wird die Quellenangabe im Fragebogen klickbar, ohne Link bleibt sie Text. Nach Änderungen an Quellenangaben `python -m app.factsheets` ausführen: Der Befehl zählt neu, sortiert neu und behält alle Links.
 
 Nach jeder Änderung `python -m app.content` ausführen, mit aktivierter `.venv` (`source .venv/bin/activate`). Der Befehl meldet verständlich, was nicht stimmt, zum Beispiel eine fehlende Übersetzung oder einen Tippfehler in einem Optionswert. Läuft `start.sh`, lädt der Server Änderungen automatisch neu.
+
+**Titel je nach früheren Antworten (seit Build 5):** Unter `title_variants` stehen Paare aus `when` (Bedingung wie bei `show_if`) und `title`. Die erste passende Variante wird angezeigt, sonst der normale `title`. Beispiel: Regelstudienzeit-Frage (mit Master / nur Bachelor / jetziger Studiengang). Bedingungen dürfen nur auf frühere Fragen verweisen.
+
+**CSV:** Jede anonym gezählte Frage hat eine eigene Spalte `a_<frage>`. Seit Build 5 kommt `a_master_plan` hinzu (vor `a_remaining_semesters`); dahinterliegende Spalten verschieben sich um eins.
 
 Texte mit `review: true` sind fachlich noch zu prüfen. Mit `SHOW_REVIEW_MARKERS=true` in `.env` werden sie in der Oberfläche gelb markiert.
 

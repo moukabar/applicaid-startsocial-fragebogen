@@ -7,6 +7,7 @@
 import {
   isAnswered, resolve, nextQuestion, route, matchHints, trackedAnswers,
   publicHintIds, remainingSemesters, t, checkEnding, toggleMulti,
+  questionTitle, calculatorShowsMaster,
 } from "./engine.js";
 
 const UI = {
@@ -19,7 +20,7 @@ const UI = {
     private: "Bleibt auf deinem Gerät", multiHint: "Mehrfachauswahl möglich",
     numberInvalid: (min, max) => `Bitte gib eine Zahl zwischen ${min} und ${max} ein.`,
     calcTitle: "Rechenhilfe", calcRsz: "Regelstudienzeit deines Studiengangs (Semester)",
-    calcCurrent: "Dein aktuelles Fachsemester", calcMaster: "Geplanter Master direkt danach (Semester, sonst 0)",
+    calcCurrent: "Dein aktuelles Fachsemester", calcMaster: "Regelstudienzeit deines geplanten Masters (Semester)", // Build 5: Feld nur noch bei geplantem Master
     calcResult: (n) => `Ergebnis: ${n} Semester`, calcApply: "Übernehmen", calcIncomplete: "Bitte die ersten beiden Felder ausfüllen.",
     resultTitle: "Unsere Empfehlung für dich", resultLead: "Auf Basis deiner Antworten passt das am besten:",
     alsoUseful: "Außerdem sinnvoll", hintsTitle: "Gut zu wissen",
@@ -43,7 +44,7 @@ const UI = {
     private: "Stays on your device", multiHint: "Select all that apply",
     numberInvalid: (min, max) => `Please enter a number between ${min} and ${max}.`,
     calcTitle: "Calculator", calcRsz: "Standard length of your programme (semesters)",
-    calcCurrent: "Your current semester", calcMaster: "Planned Master's directly afterwards (semesters, else 0)",
+    calcCurrent: "Your current semester", calcMaster: "Standard length of your planned Master's (semesters)",
     calcResult: (n) => `Result: ${n} semesters`, calcApply: "Use this", calcIncomplete: "Please fill in the first two fields.",
     resultTitle: "Our recommendation for you", resultLead: "Based on your answers, this fits best:",
     alsoUseful: "Also useful", hintsTitle: "Good to know",
@@ -304,14 +305,16 @@ function back() {
 
 function renderQuestion() {
   const q = state.content.questions.find((x) => x.id === state.currentId);
-  const { visible } = resolved();
+  const { visible, answers } = resolved();
   const idx = visible.findIndex((x) => x.id === q.id);
   const L = state.lang;
   const optional = Boolean(q.optional);
+  // Build 5: Titel kann von früheren Antworten abhängen (z. B. Regelstudienzeit mit/ohne Master)
+  const title = questionTitle(q, answers, named());
 
   const card = el("section", { class: "card question", "aria-labelledby": "q-title" },
     el("p", { class: "counter" }, ui("questionOf", idx + 1, visible.length)),
-    el("h2", { id: "q-title" }, t(q.title, L)),
+    el("h2", { id: "q-title" }, t(title, L)),
     q.private ? el("p", { class: "badge badge-private" }, "🔒 ", ui("private")) : null,
     q.help ? el("p", { class: "help" }, t(q.help, L)) : null,
     q.explain ? renderExplain(q.explain) : null,
@@ -422,12 +425,14 @@ function renderNumber(q, optional) {
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
   const field = el("div", { class: "number-field" }, input, el("span", { class: "unit" }, t(q.unit, L)));
-  return el("div", {}, field, error, q.calculator ? renderCalculator(input) : null,
+  // Build 5: Master-Feld der Rechenhilfe nur, wenn ein direkt anschließender Master geplant ist
+  const withMaster = calculatorShowsMaster(q, resolved().answers, named());
+  return el("div", {}, field, error, q.calculator ? renderCalculator(input, withMaster) : null,
     optional ? skipLink(q, ui("noAnswer")) : null,
     navRow(el("button", { type: "button", class: "btn btn-primary", onclick: submit }, ui("next"), "\u00a0→")));
 }
 
-function renderCalculator(target) {
+function renderCalculator(target, withMaster = true) {
   const mk = (label, id) => el("label", { class: "calc-field", for: id }, el("span", {}, label),
     el("input", { type: "number", inputmode: "numeric", min: "0", max: "20", id }));
   const f1 = mk(ui("calcRsz"), "calc-rsz");
@@ -437,14 +442,16 @@ function renderCalculator(target) {
   const apply = el("button", { type: "button", class: "btn btn-secondary", disabled: true }, ui("calcApply"));
   let value = null;
   const recalc = () => {
-    value = remainingSemesters(f1.querySelector("input").value, f2.querySelector("input").value, f3.querySelector("input").value);
+    value = remainingSemesters(f1.querySelector("input").value, f2.querySelector("input").value,
+      withMaster ? f3.querySelector("input").value : 0);
     out.textContent = value === null ? ui("calcIncomplete") : ui("calcResult", value);
     apply.disabled = value === null;
   };
-  [f1, f2, f3].forEach((f) => f.querySelector("input").addEventListener("input", recalc));
+  const fields = withMaster ? [f1, f2, f3] : [f1, f2];
+  fields.forEach((f) => f.querySelector("input").addEventListener("input", recalc));
   apply.addEventListener("click", () => { if (value !== null) { target.value = String(value); target.focus(); } });
   return el("details", { class: "calc" }, el("summary", {}, "🧮 ", ui("calcTitle")),
-    el("div", { class: "calc-body" }, f1, f2, f3, out, apply));
+    el("div", { class: "calc-body" }, ...fields, out, apply));
 }
 
 function renderResult() {

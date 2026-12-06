@@ -21,8 +21,9 @@ intro:
     de: "Welches ApplicAid-Angebot passt zu dir?"
     en: "Which ApplicAid offer is right for you?"
   text:
-    de: "Beantworte ein paar kurze Fragen (ca. 3 Minuten). Danach bekommst du eine Empfehlung – Beratung, Mentoring oder Workshop – und erste Hinweise zu deiner Situation. Wo eine Frage kompliziert ist, findest du direkt darunter eine kurze Erklärung."
-    en: "Answer a few short questions (about 3 minutes). You'll then get a recommendation – consultation, mentoring or workshop – and first pointers for your situation. Where a question is tricky, you'll find a short explanation right below it."
+    # Build 5: offener formuliert (Team-Feedback) – nicht alle kennen Beratung/Mentoring/Workshop
+    de: "Dieser Fragebogen hilft dir, das passende Angebot von ApplicAid für deine individuelle Situation zu finden. Beantworte dazu ein paar kurze Fragen (ca. 3 Minuten). Wenn eine Frage nicht sofort klar ist, findest du direkt darunter eine kurze Erklärung."
+    en: "This questionnaire helps you find the ApplicAid offer that fits your individual situation. Just answer a few short questions (about 3 minutes). If a question isn't immediately clear, you'll find a short explanation right below it."
   privacy:
     de: "Anonym: Wir fragen weder Namen noch E-Mail ab und setzen keine Cookies. Gespeichert werden nur grobe, anonyme Angaben (z. B. Bildungsphase, Altersgruppe), damit wir unser Angebot verbessern können. Angaben zu persönlichen Lebensumständen bleiben auf deinem Gerät."
     en: "Anonymous: we don't ask for your name or email and set no cookies. We only store rough, anonymous categories (e.g. education phase, age group) to improve our offers. Details about your personal circumstances stay on your device."
@@ -354,13 +355,13 @@ questions:
         de: |
           Ein **Zweitstudium** ist ein weiteres Studium, nachdem du bereits ein Studium abgeschlossen hast – zum Beispiel ein zweiter Bachelor in einem anderen Fach.
 
-          **Kein Zweitstudium** ist ein Master, der direkt auf deinem Bachelor aufbaut (konsekutiver Master).
+          **Kein Zweitstudium** ist dein **erster Master**, wenn er auf deinem Bachelor aufbaut (konsekutiver Master). Ein Master ist also nicht automatisch ein Zweitstudium, nur weil du schon einen Abschluss hast.
 
           Warum das wichtig ist: Die Begabtenförderungswerke fördern ein Zweitstudium grundsätzlich nicht. Das **Deutschlandstipendium** fördert dagegen auch ein Zweitstudium.
         en: |
           A **second degree** is another course of study after you've already completed a degree – for example a second Bachelor's in a different subject.
 
-          A Master's that builds directly on your Bachelor's (a 'consecutive' Master's) is **not** a second degree.
+          Your **first Master's** that builds on your Bachelor's (a 'consecutive' Master's) is **not** a second degree. So a Master's isn't automatically a second degree just because you already have a degree.
 
           Why it matters: the 13 scholarship foundations generally don't fund a second degree. The **Deutschlandstipendium**, however, does.
       sources: [fachwechsel]
@@ -368,7 +369,8 @@ questions:
       - value: "no"
         label: { de: "Nein, das ist mein erstes Studium", en: "No, this is my first degree" }
       - value: consecutive
-        label: { de: "Ja – und ich mache (bald) einen Master, der darauf aufbaut", en: "Yes – and I'm (about to be) doing a Master's that builds on it" }
+        # Build 5: „ersten“ ergänzt (Team-Feedback: konsekutiver Master ≠ Zweitstudium)
+        label: { de: "Ja – und ich mache (bald) meinen ersten Master, der darauf aufbaut", en: "Yes – and I'm (about to be) doing my first Master's that builds on it" }
       - value: second
         label: { de: "Ja – und ich studiere jetzt etwas Neues (Zweitstudium)", en: "Yes – and I'm now studying something new (second degree)" }
 
@@ -444,6 +446,38 @@ questions:
   # ---------------------------------------------------------------------------
   # Build 1: neue Frage. Entscheidend für die Förderwerke ist die verbleibende
   # Regelstudienzeit, nicht das Fachsemester allein.
+  # Build 5: Master-Pläne (Team-Feedback) – steuert, ob der Master bei der Regelstudienzeit mitzählt
+  - id: master_plan
+    type: single
+    track: true
+    show_if: { q: phase, in: [bachelor] }
+    title:
+      de: "Planst du nach dem Bachelor einen Master?"
+      en: "Are you planning a Master's after your Bachelor's?"
+    explain:
+      title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
+      text:
+        de: |
+          Ein Master, der **direkt** an deinen Bachelor anschließt, zählt bei der Regelstudienzeit mit. Damit hast du oft mehr Zeit, dich bei einem Förderwerk zu bewerben.
+
+          Gemeint ist dein **erster Master**, der auf dem Bachelor aufbaut (konsekutiver Master) – das ist kein Zweitstudium.
+        en: |
+          A Master's that follows your Bachelor's **directly** counts towards your standard study time. That often gives you more time to apply to a foundation.
+
+          This means your **first Master's** that builds on your Bachelor's (a 'consecutive' Master's) – that's not a second degree.
+      sources: [master]
+      review: true   # Build 5: Zählt ein später begonnener Master mit? → Team
+    options:
+      - value: direct
+        label: { de: "Ja, direkt im Anschluss", en: "Yes, straight after" }
+      - value: later
+        label: { de: "Ja, aber nicht direkt im Anschluss", en: "Yes, but not straight after" }
+      - value: "no"
+        label: { de: "Nein", en: "No" }
+      - value: unsure
+        label: { de: "Weiß ich noch nicht", en: "Not sure yet" }
+
+  # ---------------------------------------------------------------------------
   - id: remaining_semesters
     type: number
     track: true
@@ -458,23 +492,35 @@ questions:
       - { max: 5, value: "4-5" }
       - { max: 200, value: "6+" }
     show_if: { q: phase, in: [bachelor, master, state_exam] }
+    # Build 5: Titel je nach Phase und Master-Plänen (Team-Feedback: „inklusive Master“ passte nicht für alle)
     title:
-      de: "Wie viele Semester Regelstudienzeit hast du noch – inklusive eines Masters, der direkt anschließt?"
-      en: "How many semesters of standard study time do you have left – including a Master's that follows directly?"
+      de: "Wie viele Semester Regelstudienzeit hat dein jetziger Studiengang noch?"
+      en: "How many semesters of standard study time does your current programme have left?"
+    title_variants:
+      - when: { q: master_plan, in: [direct] }
+        title:
+          de: "Wie viele Semester Regelstudienzeit hast du noch – inklusive des Masters, der direkt anschließt?"
+          en: "How many semesters of standard study time do you have left – including the Master's that follows directly?"
+      - when: { q: phase, in: [bachelor] }
+        title:
+          de: "Wie viele Semester Regelstudienzeit hat dein Bachelor noch?"
+          en: "How many semesters of standard study time does your Bachelor's have left?"
+    # Build 5: Feld „Master direkt danach“ in der Rechenhilfe nur bei geplantem direktem Master
+    calculator_master_if: { q: master_plan, in: [direct] }
     help:
       de: "Zähle das aktuelle Semester mit. Unsicher? Nutze die Rechenhilfe."
       en: "Count the current semester. Not sure? Use the calculator."
     explain:
-      title: { de: "Was ist die Regelstudienzeit – und warum zählt der Master mit?", en: "What is 'standard study time' – and why does the Master's count?" }
+      title: { de: "Was ist die Regelstudienzeit?", en: "What is 'standard study time'?" }
       text:
         de: |
           Die **Regelstudienzeit** ist die offizielle Dauer deines Studiengangs (z. B. 6 Semester Bachelor). Die Förderwerke verlangen meist, dass bei Förderbeginn noch **2–5 Semester** übrig sind – entscheidend ist die Regelstudienzeit, nicht wie lange du tatsächlich studierst.
 
-          **Ein konsekutiver Master zählt mit.** Beispiel: Du hast noch 1 Semester Bachelor und planst danach einen 4-semestrigen Master → du hast noch 5 Semester Regelstudienzeit und kannst dich bei den meisten Förderwerken noch bewerben.
+          **Ein Master direkt nach dem Bachelor zählt mit** – gemeint ist dein erster Master, der auf dem Bachelor aufbaut (konsekutiver Master, kein Zweitstudium). Beispiel: Du hast noch 1 Semester Bachelor und planst danach einen 4-semestrigen Master → du hast noch 5 Semester Regelstudienzeit und kannst dich bei den meisten Förderwerken noch bewerben.
         en: |
           The **standard period of study ('Regelstudienzeit')** is the official length of your programme (e.g. 6 semesters for a Bachelor's). The foundations usually require **2–5 semesters** to be left when funding starts – what counts is the standard period, not how long you actually take.
 
-          **A consecutive Master's counts too.** Example: you have 1 semester of your Bachelor's left and plan a 4-semester Master's afterwards → you have 5 semesters left and can still apply to most foundations.
+          **A Master's straight after your Bachelor's counts too** – meaning your first Master's that builds on your Bachelor's (a 'consecutive' Master's, not a second degree). Example: you have 1 semester of your Bachelor's left and plan a 4-semester Master's afterwards → you have 5 semesters left and can still apply to most foundations.
       sources: [master, abschlussphase]
 
   # ---------------------------------------------------------------------------

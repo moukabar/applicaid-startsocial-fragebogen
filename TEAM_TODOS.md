@@ -1,8 +1,8 @@
 # ApplicAid Orientierungs-Fragebogen – Team-ToDos
 
-**Stand:** Build 4 (04.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
+**Stand:** Build 5 (06.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
 
-Build 4 setzt das inhaltliche Review um, soweit das ohne Zuarbeit ging. Für die Punkte unten braucht es euch. Wo ein Entwurf steht: Passt er, reicht ein „ok“, sonst bitte die neue Formulierung schicken. Alles fließt in Build 5 ein.
+Build 4 und 5 setzen euer Feedback um, soweit das ohne Zuarbeit ging (zuletzt: offenerer Einleitungstext, Klarstellung „erster Master ≠ Zweitstudium“, neue Frage zu Master-Plänen, Hinweis „ApplicAid ist für dich da“). Für die Punkte unten braucht es euch. Wo ein Entwurf steht: Passt er, reicht ein „ok“, sonst bitte die neue Formulierung schicken. Alles fließt in Build 6 ein.
 
 ---
 
@@ -67,9 +67,15 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
   - Friedrich-Ebert- und Friedrich-Naumann-Stiftung: nach dem 3. Semester
   - Studienstiftung, Cusanuswerk, Rosa-Luxemburg-, Hans-Böckler-Stiftung: ab dem 4. Semester bzw. im Master
   - Ausnahmen bei „unabweisbarem Grund“ (§ 7 Abs. 3 BAföG) bei Studienstiftung und Cusanuswerk
+- [ ] **Neu seit Build 5 – Master und Regelstudienzeit:**
+  - Gilt ein **zweiter Master** als Zweitstudium? Der Fragebogen sagt derzeit nur: „Dein **erster** Master, der auf dem Bachelor aufbaut, ist kein Zweitstudium.“
+  - Zählt ein Master, der **nicht direkt** an den Bachelor anschließt (z. B. nach einem Jahr Arbeit), bei der Regelstudienzeit mit? Derzeit behandeln wir „Ja, aber nicht direkt“ wie „ohne Master“.
+  - Neuer Hinweis für Bachelor-Studierende, die noch nicht wissen, ob sie einen Master machen, und höchstens 3 Semester übrig haben – passt der Text?
+    > **Ein Master kann dein Zeitfenster verlängern**
+    > Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, besprich das in der Beratung.
 - [ ] **Neuer Begründungstext** bei „Förderung in Schule oder Ausbildung“: „Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop ‚Stipendien 101‘ lernst du, wie du passende findest – und in der Beratung schauen wir gemeinsam auf deine Situation.“ Passt das, und berät ApplicAid zu Schul- und Ausbildungsstipendien?
 - [ ] **Mit echten Fällen testen:** 3–5 typische Fälle aus euren Beratungen durchklicken. Stimmt die Empfehlung jeweils?
-- [ ] Optional: die englischen Texte gegenlesen (URL mit `?lang=en`)
+- [ ] Optional: die englischen Texte gegenlesen (URL mit `?lang=en`), auch den neuen Einleitungstext
 
 ---
 

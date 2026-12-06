@@ -161,6 +161,26 @@ export function remainingSemesters(standardDuration, currentSemester, plannedMas
   return Math.max(0, rsz - cur + 1) + Math.max(0, ma);
 }
 
+/**
+ * Build 5: Fragetitel je nach früheren Antworten (title_variants: [{when, title}]).
+ * Erste passende Variante gewinnt, sonst der normale Titel. Ändert nur die Anzeige.
+ */
+export function questionTitle(question, answers, named = {}) {
+  for (const v of question.title_variants || []) {
+    if (evalCond(v.when, answers, named)) return v.title;
+  }
+  return question.title;
+}
+
+/**
+ * Build 5: Zeigt die Rechenhilfe das Feld „Master direkt danach“?
+ * Ohne calculator_master_if wie bisher immer; sonst nur, wenn die Bedingung erfüllt ist.
+ */
+export function calculatorShowsMaster(question, answers, named = {}) {
+  if (!question.calculator_master_if) return true;
+  return evalCond(question.calculator_master_if, answers, named);
+}
+
 /** Text in der gewünschten Sprache (Fallback: Deutsch). */
 export function t(obj, lang) {
   if (obj === null || obj === undefined) return "";

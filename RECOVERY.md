@@ -38,6 +38,13 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | Fragebogen endet unerwartet | In `content/rules.yaml` unter `endings` die Bedingung prüfen. „Antwort ändern“ führt zur letzten Frage zurück. |
 | Logo wird nicht angezeigt | Datei in `static/` legen und in `content/offers.yaml` → `branding.logo` z. B. `/static/logo.svg` eintragen. `python -m app.content` meldet einen falschen Pfad. |
 
+## Titel-Varianten (seit Build 5)
+| Problem | Lösung |
+|---|---|
+| Frage zeigt den „falschen“ Titel | In `content/questions.yaml` bei der Frage unter `title_variants` die Reihenfolge prüfen: Die erste passende Variante gewinnt. |
+| Rechenhilfe zeigt kein Master-Feld | Gewollt, wenn kein direkter Master geplant ist (`calculator_master_if`). Zum Testen bei „Planst du nach dem Bachelor einen Master?“ „Ja, direkt im Anschluss“ wählen. |
+| CSV-Auswertung verrutscht | Seit Build 5 gibt es die Spalte `a_master_plan`. Auswertungen über Spaltennamen statt Spaltenbuchstaben aufbauen. |
+
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 
 ## Datenbankschema

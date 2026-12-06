@@ -216,3 +216,30 @@ def test_resource_link_from_factsheet(client, tmp_path):
     (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
     with pytest.raises(ContentError, match="unbekanntes Factsheet"):
         validate(d)
+
+
+
+# Build 5: title_variants / calculator_master_if dürfen nur auf frühere Fragen verweisen
+def test_title_variants_checked(tmp_path):
+    d = _copy(tmp_path)
+    qs = yaml.safe_load((d / "questions.yaml").read_text(encoding="utf-8"))
+    rs = next(q for q in qs["questions"] if q["id"] == "remaining_semesters")
+    rs["title_variants"][0]["when"] = {"q": "grades", "in": ["very_good"]}  # grades kommt später
+    rs["calculator_master_if"] = {"q": "engagement", "answered": True}
+    (d / "questions.yaml").write_text(yaml.safe_dump(qs, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError) as e:
+        validate(d)
+    assert "title_variants[0].when: verweist auf spätere Frage 'grades'" in str(e.value)
+    assert "calculator_master_if: verweist auf spätere Frage 'engagement'" in str(e.value)
+
+
+def test_master_plan_tracked_in_csv(client):
+    run = "fedcba9876543210fedcba9876543210"
+    r = client.post("/api/event", json={"run_id": run, "event": "complete", "step": "result", "lang": "de",
+                                        "rule": "default", "primary": "beratung",
+                                        "answers": {"phase": "bachelor", "master_plan": "unsure"}})
+    assert r.status_code == 204
+    bad = client.post("/api/event", json={"run_id": run, "event": "complete", "step": "result", "lang": "de",
+                                          "rule": "default", "primary": "beratung",
+                                          "answers": {"master_plan": "vielleicht"}})
+    assert bad.status_code == 422

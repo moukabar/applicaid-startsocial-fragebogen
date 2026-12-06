@@ -19,6 +19,11 @@ factsheets:
     zitiert: 5
     url: "https://drive.google.com/file/d/10kItsWeJVNzx3guIRUqvD4iYwdBOu6H-/view?usp=share_link"
 
+  - id: master
+    title: "Master und Stipendium"
+    zitiert: 5
+    url: "https://drive.google.com/file/d/14lYaRop17M28WaXdzHicdT0RBZwp2OSo/view?usp=sharing"
+
   - id: intl
     title: "Scholarships for International Students"
     zitiert: 5
@@ -33,11 +38,6 @@ factsheets:
     title: "Bin ich stipendienwürdig?"
     zitiert: 4
     url: "https://drive.google.com/file/d/1NniwzDwPddYaRt_Fd6NO07fO923VN9nA/view?usp=sharing"
-
-  - id: master
-    title: "Master und Stipendium"
-    zitiert: 3
-    url: "https://drive.google.com/file/d/14lYaRop17M28WaXdzHicdT0RBZwp2OSo/view?usp=sharing"
 
   - id: ehrenamt
     title: "Ehrenamtliches Engagement"

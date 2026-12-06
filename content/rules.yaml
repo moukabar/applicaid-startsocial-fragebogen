@@ -287,6 +287,19 @@ hints:
       en: "The foundations usually require 2–5 semesters of standard study time to be left. Planning a Master's right afterwards? Then it counts. Otherwise, options include your student services' completion grant ('Studienabschlusshilfe'), the KfW student loan or need-based foundations such as the Arthur-Pfungst-Stiftung (apply any time)."
     sources: [abschlussphase]
 
+  # Build 5: Bachelor ohne feste Master-Pläne und wenig Regelstudienzeit → Master kann Zeitfenster verlängern
+  - id: master_extends_window
+    review: true
+    when:
+      all:
+        - { q: master_plan, in: [unsure] }
+        - { q: remaining_semesters, lte: 3 }
+    title: { de: "Ein Master kann dein Zeitfenster verlängern", en: "A Master's can extend your window" }
+    text:
+      de: "Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, besprich das in der Beratung."
+      en: "If you decide on a Master's straight after your Bachelor's, its semesters count towards your standard study time. That often puts you back in the window most foundations require (usually 2–5 semesters). If you're unsure, talk it through in a consultation."
+    sources: [master]
+
   - id: master_timing
     when:
       any:
@@ -443,10 +456,11 @@ hints:
         - { q: target_group, includes: low_income }
         - { q: target_group, includes: health }
         - { q: target_group, includes: careleaver }
-    title: { de: "Genau dafür gibt es ApplicAid", en: "This is exactly what ApplicAid is for" }
+    # Build 5: Titel muss eingeklappt verständlich sein (Team-Feedback) + Satz, wofür es ApplicAid gibt
+    title: { de: "ApplicAid ist für dich da", en: "ApplicAid is here for you" }
     text:
-      de: "Viele Förderwerke suchen ausdrücklich Menschen, deren Weg nicht selbstverständlich war. Durchhaltevermögen, Eigeninitiative und eine klare Motivation sind Stärken, die du in deiner Bewerbung zeigen kannst. Du musst dabei nichts offenlegen, was du nicht möchtest."
-      en: "Many foundations explicitly look for people whose path wasn't a given. Perseverance, initiative and clear motivation are strengths you can show in your application. You don't have to disclose anything you don't want to."
+      de: "ApplicAid begleitet Menschen, deren Bildungsweg nicht selbstverständlich war, kostenlos bei ihrer Stipendienbewerbung. Und viele Förderwerke suchen ausdrücklich genau solche Menschen. Durchhaltevermögen, Eigeninitiative und eine klare Motivation sind Stärken, die du in deiner Bewerbung zeigen kannst. Du musst dabei nichts offenlegen, was du nicht möchtest."
+      en: "ApplicAid supports people whose path in education wasn't a given with their scholarship applications – free of charge. And many foundations explicitly look for exactly these people. Perseverance, initiative and clear motivation are strengths you can show in your application. You don't have to disclose anything you don't want to."
     sources: [stipendienwuerdig]
 
   - id: tg_first_gen

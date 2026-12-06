@@ -252,6 +252,27 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             earlier = {x["id"] for x in questions[:idx]}
             for r in refs - earlier:
                 errors.append(f"questions.{q['id']}.show_if: verweist auf spätere Frage '{r}'")
+        # Build 5: Titel-Varianten und Master-Feld der Rechenhilfe – nur frühere Fragen
+        earlier = {x["id"] for x in questions[:idx]}
+        variants = q.get("title_variants")
+        if variants is not None:
+            if not isinstance(variants, list) or not variants:
+                errors.append(f"questions.{q['id']}.title_variants: braucht eine nicht-leere Liste")
+            else:
+                for vi, v in enumerate(variants):
+                    vw = f"questions.{q['id']}.title_variants[{vi}]"
+                    if not isinstance(v, dict):
+                        errors.append(f"{vw}: ungültig (erwartet when + title)")
+                        continue
+                    _check_i18n(v.get("title"), f"{vw}.title", errors)
+                    for r in _walk_condition(v.get("when"), f"{vw}.when", qmap, named, errors) - earlier:
+                        errors.append(f"{vw}.when: verweist auf spätere Frage '{r}'")
+        if "calculator_master_if" in q:
+            cw = f"questions.{q['id']}.calculator_master_if"
+            if not q.get("calculator"):
+                errors.append(f"{cw}: nur zusammen mit calculator: true")
+            for r in _walk_condition(q["calculator_master_if"], cw, qmap, named, errors) - earlier:
+                errors.append(f"{cw}: verweist auf spätere Frage '{r}'")
 
     offer_ids = set((offers.get("offers") or {}).keys())
     for oid, offer in (offers.get("offers") or {}).items():
