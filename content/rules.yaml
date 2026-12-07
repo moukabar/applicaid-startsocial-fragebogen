@@ -209,6 +209,9 @@ default:
 
 # Wiederverwendbare Bedingungen (in Regeln mit {ref: <name>} nutzbar)
 conditions:
+  # Build 6: Detailfragen nur, wenn die Voraussetzungen nicht schon geprüft sind (requirements_known)
+  details_needed:
+    not: { q: requirements_known, in: ["yes"] }
   special_case:
     any:
       - { q: prior_degree, in: [second] }
@@ -286,6 +289,16 @@ hints:
       de: "Die Begabtenförderungswerke verlangen meist noch 2–5 Semester Regelstudienzeit. Planst du direkt einen Master? Dann zählt er mit. Sonst kommen z. B. die Studienabschlusshilfe deines Studierendenwerks, der KfW-Studienkredit oder bedarfsorientierte Stiftungen wie die Arthur-Pfungst-Stiftung (Bewerbung jederzeit) in Frage."
       en: "The foundations usually require 2–5 semesters of standard study time to be left. Planning a Master's right afterwards? Then it counts. Otherwise, options include your student services' completion grant ('Studienabschlusshilfe'), the KfW student loan or need-based foundations such as the Arthur-Pfungst-Stiftung (apply any time)."
     sources: [abschlussphase]
+
+  # Build 6: Detailfragen übersprungen → kurzer Hinweis, dass Hinweise zu Voraussetzungen fehlen
+  - id: requirements_skipped
+    review: true
+    when: { q: requirements_known, in: ["yes"] }
+    title: { de: "Du hast die Voraussetzungen übersprungen", en: "You skipped the requirements" }
+    text:
+      de: "Weil du die Voraussetzungen deines Stipendiums schon geprüft hast, fehlen hier Hinweise etwa zu Regelstudienzeit, Zweitstudium oder Staatsangehörigkeit. Bist du dir doch unsicher? Der Große Stipendienratgeber erklärt, worauf Förderwerke achten – oder du gehst zurück und beantwortest die Fragen."
+      en: "Because you've already checked the requirements for your scholarship, pointers on things like standard study time, second degrees or citizenship are missing here. Not so sure after all? The big scholarship guide explains what foundations look for – or go back and answer the questions."
+    sources: [ratgeber]
 
   # Build 5: Bachelor ohne feste Master-Pläne und wenig Regelstudienzeit → Master kann Zeitfenster verlängern
   - id: master_extends_window

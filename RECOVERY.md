@@ -45,6 +45,14 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | Rechenhilfe zeigt kein Master-Feld | Gewollt, wenn kein direkter Master geplant ist (`calculator_master_if`). Zum Testen bei „Planst du nach dem Bachelor einen Master?“ „Ja, direkt im Anschluss“ wählen. |
 | CSV-Auswertung verrutscht | Seit Build 5 gibt es die Spalte `a_master_plan`. Auswertungen über Spaltennamen statt Spaltenbuchstaben aufbauen. |
 
+## PDF und Logging (seit Build 6)
+| Problem | Lösung |
+|---|---|
+| PDF-Button tut nichts (v. a. eingebettet auf Wix, iPhone) | Der Button ruft den Druckdialog des Browsers auf. Klemmt er im eingebetteten Fenster, Seite direkt öffnen (Railway-URL) und dort speichern. Teilen → Drucken → mit zwei Fingern aufziehen ergibt auf dem iPhone ein PDF. |
+| Hinweise fehlen im PDF | Sie werden vor dem Druck automatisch aufgeklappt. Bei Cmd/Strg+P ebenfalls (Ereignis `beforeprint`). Notfalls die Hinweise vorher von Hand aufklappen. |
+| CSV hat viel mehr Zeilen als früher | Gewollt: Jede angezeigte Frage trägt jetzt den Antwortstand. Für die Gesamtauswertung nur `complete`-Zeilen filtern. |
+| Detailfragen fehlen | Bei „Weißt du schon sicher, dass du alle Voraussetzungen erfüllst?“ wurde „Ja“ gewählt. Bedingung `details_needed` in `content/rules.yaml`. |
+
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 
 ## Datenbankschema

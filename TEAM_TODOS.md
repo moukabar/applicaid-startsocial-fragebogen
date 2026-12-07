@@ -1,8 +1,8 @@
 # ApplicAid Orientierungs-Fragebogen – Team-ToDos
 
-**Stand:** Build 5 (06.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
+**Stand:** Build 6 (06.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
 
-Build 4 und 5 setzen euer Feedback um, soweit das ohne Zuarbeit ging (zuletzt: offenerer Einleitungstext, Klarstellung „erster Master ≠ Zweitstudium“, neue Frage zu Master-Plänen, Hinweis „ApplicAid ist für dich da“). Für die Punkte unten braucht es euch. Wo ein Entwurf steht: Passt er, reicht ein „ok“, sonst bitte die neue Formulierung schicken. Alles fließt in Build 6 ein.
+Build 4 und 5 setzen euer Feedback um, soweit das ohne Zuarbeit ging (zuletzt: Ergebnis als PDF, Detailfragen überspringbar, wenn die Voraussetzungen schon geprüft sind, genauere anonyme Auswertung von Abbrüchen). Für die Punkte unten braucht es euch. Wo ein Entwurf steht: Passt er, reicht ein „ok“, sonst bitte die neue Formulierung schicken. Alles fließt in Build 7 ein.
 
 ---
 
@@ -73,6 +73,11 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
   - Neuer Hinweis für Bachelor-Studierende, die noch nicht wissen, ob sie einen Master machen, und höchstens 3 Semester übrig haben – passt der Text?
     > **Ein Master kann dein Zeitfenster verlängern**
     > Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, besprich das in der Beratung.
+- [ ] **Neu seit Build 6 – Voraussetzungen überspringen:** Wer ein bestimmtes Stipendium im Blick hat und „Ich weiß sicher, dass ich alle Voraussetzungen erfülle“ wählt, überspringt die Fragen zu Staatsangehörigkeit, Vorstudium, Fachwechsel, Studienform, Regelstudienzeit, Noten und Engagement.
+  - Ist es okay, dass dann auch Sonderfälle (z. B. Zweitstudium, Nicht-EU) nicht mehr zur **Beratung** führen, sondern je nach Stand zu Mentoring oder Workshop?
+  - Passt der Hinweis auf der Ergebnisseite?
+    > **Du hast die Voraussetzungen übersprungen**
+    > Weil du die Voraussetzungen deines Stipendiums schon geprüft hast, fehlen hier Hinweise etwa zu Regelstudienzeit, Zweitstudium oder Staatsangehörigkeit. Bist du dir doch unsicher? Der Große Stipendienratgeber erklärt, worauf Förderwerke achten – oder du gehst zurück und beantwortest die Fragen.
 - [ ] **Neuer Begründungstext** bei „Förderung in Schule oder Ausbildung“: „Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop ‚Stipendien 101‘ lernst du, wie du passende findest – und in der Beratung schauen wir gemeinsam auf deine Situation.“ Passt das, und berät ApplicAid zu Schul- und Ausbildungsstipendien?
 - [ ] **Mit echten Fällen testen:** 3–5 typische Fälle aus euren Beratungen durchklicken. Stimmt die Empfehlung jeweils?
 - [ ] Optional: die englischen Texte gegenlesen (URL mit `?lang=en`), auch den neuen Einleitungstext
@@ -87,7 +92,12 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
 
 ## 5. Robert
 - [x] **Factsheet-Links** in `content/factsheets.yaml` eingetragen (26 von 26). Bitte prüfen, dass alle Drive-Freigaben auf „Jeder mit dem Link – Betrachter“ stehen.
-- [ ] **Datenschutz:** das Konzept (keine Cookies, keine IP-Adressen, Zielgruppe und Aufenthaltsstatus bleiben im Browser, sekundengenauer Zeitstempel) mit der Datenschutz-Ansprechperson abstimmen und die Datenschutzerklärung auf applicaid.org ergänzen.
+- [ ] **Workshops für Nicht-Zielgruppen:** klären, ob Workshops (z. B. „Stipendien 101“) auch Menschen außerhalb der Satzungs-Zielgruppen offenstehen. Falls ja, bekommt der Ausstieg „keine Zielgruppe laut Satzung“ einen Button zu den Workshops.
+- [ ] **Datenschutz:** das Konzept mit der Datenschutz-Ansprechperson abstimmen und die Datenschutzerklärung auf applicaid.org ergänzen. Stand des Konzepts:
+  - keine Cookies, keine IP-Adressen,
+  - Zielgruppe und Aufenthaltsstatus bleiben im Browser,
+  - sekundengenauer Zeitstempel,
+  - **neu seit Build 6:** Die groben, anonymen Antworten werden auch als **Zwischenstand** gespeichert, also auch, wenn jemand den Fragebogen nicht abschließt. Außerdem wird anonym gezählt, wenn jemand eine Erklärung aufklappt, „Zurück“ tippt oder das Ergebnis als PDF speichert. Das PDF selbst entsteht nur im Browser.
 - [ ] **Ausgangswerte für Meilenstein 1.3** im Dezember erheben: Vorbereitungszeit pro Beratung und Beratungstermine pro Monat.
 - [ ] **Testzugang** (URL und Login) ans Beratungsteam geben, wenn die Testphase startet.
 - [ ] Nach dem Logo: **Demo-Screenshots und Folien** aktualisieren, falls sie weiter genutzt werden.

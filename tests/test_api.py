@@ -74,8 +74,18 @@ def test_rejects_extra_fields_and_bad_run_id(client, run_id):
 
 
 def test_answers_only_on_complete(client, run_id):
+    # Build 6: Antwortstand jetzt auch bei 'step' erlaubt (Abbrüche) – aber nicht bei anderen Ereignissen
     payload = {"run_id": run_id, "event": "step", "lang": "de", "step": "phase", "answers": {"phase": "bachelor"}}
-    assert client.post("/api/event", json=payload).status_code == 422
+    assert client.post("/api/event", json=payload).status_code == 204
+    for ev in ("start", "cta", "helped", "needs_help", "explain", "back"):
+        bad = {"run_id": run_id, "event": ev, "lang": "de", "step": "phase", "answers": {"phase": "bachelor"}}
+        if ev == "cta":
+            bad["cta"] = "beratung"
+        if ev in ("helped", "needs_help"):
+            bad["step"] = "result"
+        assert client.post("/api/event", json=bad).status_code == 422, ev
+    # Empfehlung bleibt 'complete' vorbehalten
+    assert client.post("/api/event", json={**payload, "primary": "beratung"}).status_code == 422
 
 
 def test_rejects_large_body(client, run_id):

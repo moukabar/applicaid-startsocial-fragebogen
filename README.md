@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 5)
+# ApplicAid – Stipendien-Orientierung (Build 6)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -38,7 +38,9 @@ Tests: `bash test.sh`. Die JS-Tests laufen nur, wenn Node.js installiert ist.
 | Zielgruppe (Art. 9 DSGVO) und Aufenthaltsstatus | **Nein**. Die Antworten verlassen den Browser nie. Der Server lehnt sie ab, und Hinweise, die darauf beruhen, werden nicht gezählt. |
 | Datum und **sekundengenauer Zeitstempel** (seit Build 2), Sprache, besuchte Fragen, Empfehlung, Klicks auf Angebote, Rückmeldung „geholfen“ / „brauche noch Hilfe“ (seit Build 3/4), Ausstieg „unter 18“ bzw. „Etwas anderes“ (seit Build 4) | Ja |
 | Ausstieg wegen fehlender Satzungs-Zielgruppe | **Nein**, beruht auf der privaten Zielgruppen-Frage; in der CSV endet der Durchlauf nur nach dieser Frage |
-| Grobe Antworten (Bildungsphase, **Altersgruppe** statt Alter, Notenband, Anliegen …) | Ja, anonym |
+| Grobe Antworten (Bildungsphase, **Altersgruppe** statt Alter, Notenband, Anliegen …) | Ja, anonym. Seit Build 6 auch als **Zwischenstand** bei jeder angezeigten Frage und beim Ausstieg, also auch, wenn der Fragebogen nicht abgeschlossen wird |
+| Erklärung aufgeklappt, „Zurück“ getippt, PDF gespeichert (seit Build 6) | Ja, anonym (nur welche Frage, keine Inhalte) |
+| Inhalt des PDFs | **Nein**. Das PDF entsteht im Browser über den Druckdialog. |
 
 **Hinweis zum Zeitstempel (Build 2):** Wer weiß, wann eine bestimmte Person den Fragebogen ausgefüllt hat, kann deren Zeilen in der CSV wiederfinden. Die CSV deshalb nur intern weitergeben. Falls nötig, lässt sich der Zeitstempel später auf Stunden runden.
 
@@ -52,7 +54,13 @@ Reihenfolge: **Bildungsphase → Alter → Zielgruppe → restliche Fragen**. Al
 
 Über „Antwort ändern“ kommt man zur Frage zurück. Die Texte stehen in `content/rules.yaml` unter `endings`.
 
-**CSV-Ereignisse (Spalte `event`):** `start`, `step` (Frage angezeigt), `complete` (Ergebnis), `cta` (Klick auf Angebot/Link), `helped`, `needs_help`, `ended` (Grund in der Spalte `rule`).
+**Voraussetzungen überspringen (seit Build 6):** Wer ein bestimmtes Stipendium im Blick hat, wird nach der Frist gefragt, ob die Voraussetzungen schon geprüft sind (`requirements_known`). Bei „Ja“ entfallen die neun Voraussetzungsfragen (Bedingung `details_needed` in `rules.yaml`), und auf der Ergebnisseite erscheint der Hinweis `requirements_skipped`. Sonderfälle, die nur aus diesen Fragen folgen (Zweitstudium, später Fachwechsel, ≤ 1 Semester, Teilzeit, Nicht-EU), lösen dann keine Beratungsempfehlung aus.
+
+**Ergebnis als PDF (seit Build 6):** Der Button öffnet den Druckdialog des Browsers („Als PDF sichern“). Das Drucklayout klappt alle Hinweise auf, schreibt Links aus, setzt das Datum oben hin und blendet Buttons aus.
+
+**CSV-Ereignisse (Spalte `event`):** `start`, `step` (Frage angezeigt; seit Build 6 mit dem bisherigen Antwortstand in den `a_…`-Spalten), `complete` (Ergebnis), `cta` (Klick auf Angebot/Link; `pdf` = PDF gespeichert), `helped`, `needs_help`, `ended` (Grund in der Spalte `rule`, mit Antwortstand), `explain` (Erklärung zu einer Frage aufgeklappt, einmal pro Frage und Durchlauf), `back` („Zurück“ bzw. „Antworten ändern“, Spalte `step` = wo getippt wurde).
+
+**Abbrüche auswerten:** Pro `run_id` die letzte Zeile nehmen. Ist das kein `complete` bzw. `ended`, zeigt `step` die Frage, bei der aufgehört wurde, und die `a_…`-Spalten den Antwortstand davor. Häufige `explain`- und `back`-Zeilen an einer Frage deuten auf eine unklare Stelle hin. Die Verweildauer ergibt sich aus der Spalte `ts`.
 
 ## Inhalte pflegen (ohne Programmieren)
 

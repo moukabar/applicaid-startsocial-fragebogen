@@ -153,7 +153,9 @@ def test_ended_event_public_only(client):
     assert client.post("/api/event", json={**ok, "step": "target_group", "rule": "not_target_group"}).status_code == 422
     assert client.post("/api/event", json={**ok, "rule": "mentoring"}).status_code == 422  # Routing-Regel ist kein Ausstieg
     assert client.post("/api/event", json={**ok, "step": None}).status_code == 422
-    assert client.post("/api/event", json={**ok, "answers": {"phase": "other"}}).status_code == 422
+    # Build 6: Ausstieg darf den anonymen Antwortstand tragen (nur Whitelist-Werte)
+    assert client.post("/api/event", json={**ok, "answers": {"phase": "other"}}).status_code == 204
+    assert client.post("/api/event", json={**ok, "answers": {"target_group": "first_gen"}}).status_code == 422
     csv_text = client.get(f"/admin/export.csv?token={ADMIN_TOKEN}").content.decode("utf-8-sig")
     assert ";ended;age;de;under_18;" in csv_text
 
@@ -243,3 +245,31 @@ def test_master_plan_tracked_in_csv(client):
                                           "rule": "default", "primary": "beratung",
                                           "answers": {"master_plan": "vielleicht"}})
     assert bad.status_code == 422
+
+
+
+# Build 6: Zwischenstände, Erklärung aufgeklappt, Zurück, PDF – alles anonym und geprüft
+def test_build6_events(client):
+    run = "abcdefabcdefabcdefabcdefabcdef12"
+    base = {"run_id": run, "lang": "de"}
+    post = lambda **kw: client.post("/api/event", json={**base, **kw}).status_code
+    # Antwortstand bei step; private Felder und unbekannte Werte weiterhin abgelehnt
+    assert post(event="step", step="grades", answers={"phase": "bachelor", "age": "18-24"}) == 204
+    assert post(event="step", step="grades", answers={"resident": "yes"}) == 422
+    assert post(event="step", step="grades", answers={"age": "23"}) == 422  # Zahl nur als Bereich
+    # explain nur zu Fragen, ohne Antworten
+    assert post(event="explain", step="remaining_semesters") == 204
+    assert post(event="explain", step="result") == 422
+    assert post(event="explain") == 422
+    # back von Frage oder Ergebnis
+    assert post(event="back", step="age") == 204
+    assert post(event="back", step="result") == 204
+    assert post(event="back", step="intro") == 422
+    # PDF-Klick
+    assert post(event="cta", step="result", cta="pdf") == 204
+    csv_text = client.get(f"/admin/export.csv?token={ADMIN_TOKEN}").content.decode("utf-8-sig")
+    rows = [r for r in csv_text.splitlines() if run in r]
+    assert any(";step;grades;" in r and "bachelor" in r and "18-24" in r for r in rows)
+    assert any(";explain;remaining_semesters;" in r for r in rows)
+    assert any(";back;result;" in r for r in rows)
+    assert any(";cta;" in r and ";pdf;" in r for r in rows)

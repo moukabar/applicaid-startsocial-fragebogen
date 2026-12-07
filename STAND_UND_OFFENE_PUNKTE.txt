@@ -1,9 +1,20 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 5 (06.12.2026)
+Letzte Aktualisierung: Build 6 (06.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 6 – PDF, Überspringen, feineres Logging (06.12.)
+- Ergebnis als PDF: Button öffnet den Druckdialog; Drucklayout (Hinweise aufgeklappt, Links ausgeschrieben,
+  Datum oben, keine Buttons). Nichts verlässt den Browser. Klick wird als cta=pdf gezählt.
+- Voraussetzungen überspringen: neue Frage requirements_known (nur mit bestimmtem Stipendium im Blick, nach der
+  Frist). Bei "Ja" entfallen 9 Detailfragen (Bedingung details_needed), Hinweis requirements_skipped (review).
+  Folge: Sonderfälle aus diesen Fragen (Zweitstudium, später Fachwechsel, <= 1 Semester, Teilzeit, Nicht-EU)
+  führen dann nicht mehr zur Beratung (bewusst – Voraussetzungen sind laut Person geprüft).
+- Logging: step- und ended-Ereignisse tragen den anonymen Antwortstand (gleiche Whitelist wie complete) →
+  Abbruchstellen auswertbar. Neue Ereignisse explain (Erklärung aufgeklappt, 1× pro Frage) und back.
+- Tests: 40 pytest-Tests (+1, 2 angepasst: Antworten jetzt auch bei step/ended), 23 Node-Tests (+1).
+
 Build 5 – Zweites Team-Feedback (06.12.)
 - Startseite: offener formulierter Einleitungstext (Vorschlag aus dem Team), ohne Aufzählung der Angebote.
 - Zweitstudium: Erklärung und Antwortoption sagen jetzt "dein ERSTER Master" (konsekutiv) ist kein
@@ -114,7 +125,8 @@ Technik (nächste Builds)
 [ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
 [x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
 [x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
-[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 6.
+[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 7.
+[ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. Button im Ausstieg not_target_group.
 [ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
 [ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
 [ ] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool

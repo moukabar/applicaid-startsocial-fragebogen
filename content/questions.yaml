@@ -270,9 +270,43 @@ questions:
         label: { de: "Weiß ich nicht", en: "I don't know" }
 
   # ---------------------------------------------------------------------------
+  # Build 6: Wer die Voraussetzungen seines Stipendiums schon geprüft hat, überspringt die Detailfragen
+  # (citizenship … engagement, siehe Bedingung details_needed in rules.yaml)
+  - id: requirements_known
+    type: single
+    track: true
+    show_if: { q: knows_scholarship, in: [yes_specific] }
+    title:
+      de: "Weißt du schon sicher, dass du alle Voraussetzungen für dein Stipendium erfüllst?"
+      en: "Do you already know for sure that you meet all the requirements for your scholarship?"
+    help:
+      de: "Bei „Ja“ überspringst du die Fragen zu den Voraussetzungen."
+      en: "If you answer “Yes”, you'll skip the questions about the requirements."
+    explain:
+      title: { de: "Was heißt das?", en: "What does this mean?" }
+      text:
+        de: |
+          Jedes Stipendium hat eigene Voraussetzungen, zum Beispiel zu **Staatsangehörigkeit**, **Studienstand**, **Regelstudienzeit** oder **Alter**.
+
+          Hast du sie schon geprüft, musst du die nächsten Fragen nicht beantworten. Eine Empfehlung bekommst du trotzdem. Bist du dir nicht ganz sicher, beantworte die Fragen lieber: Dann bekommst du passende Hinweise.
+        en: |
+          Every scholarship has its own requirements, for example regarding **citizenship**, **stage of studies**, **standard study time** or **age**.
+
+          If you've already checked them, you don't need to answer the next questions. You'll still get a recommendation. If you're not quite sure, it's better to answer them: then you'll get pointers that fit your situation.
+    options:
+      - value: "yes"
+        label: { de: "Ja, habe ich geprüft", en: "Yes, I've checked" }
+      - value: unsure
+        label: { de: "Nicht ganz sicher", en: "Not quite sure" }
+      - value: "no"
+        label: { de: "Nein", en: "No" }
+
+  # ---------------------------------------------------------------------------
   - id: citizenship
     type: single
     track: true
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { ref: details_needed }
     title:
       de: "Welche Staatsangehörigkeit hast du?"
       en: "What is your citizenship?"
@@ -309,7 +343,8 @@ questions:
     type: single
     track: false
     private: true
-    show_if: { q: citizenship, in: [non_eu] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: citizenship, in: [non_eu] }, { ref: details_needed } ] }
     title:
       de: "Trifft einer dieser Punkte auf dich zu?"
       en: "Does one of these apply to you?"
@@ -345,7 +380,8 @@ questions:
   - id: prior_degree
     type: single
     track: true
-    show_if: { q: phase, in: [pre_study, bachelor, master, state_exam] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: phase, in: [pre_study, bachelor, master, state_exam] }, { ref: details_needed } ] }
     title:
       de: "Hast du schon ein Studium abgeschlossen?"
       en: "Have you already completed a degree?"
@@ -378,7 +414,8 @@ questions:
   - id: subject_change
     type: single
     track: true
-    show_if: { q: phase, in: [bachelor, master, state_exam] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: phase, in: [bachelor, master, state_exam] }, { ref: details_needed } ] }
     title:
       de: "Hast du in deinem jetzigen Studium schon einmal das Fach gewechselt?"
       en: "Have you changed subjects during your current studies?"
@@ -417,7 +454,8 @@ questions:
   - id: study_mode
     type: single
     track: true
-    show_if: { q: phase, in: [pre_study, bachelor, master, state_exam] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: phase, in: [pre_study, bachelor, master, state_exam] }, { ref: details_needed } ] }
     title:
       de: "Wie studierst du?"
       en: "How are you studying?"
@@ -450,7 +488,8 @@ questions:
   - id: master_plan
     type: single
     track: true
-    show_if: { q: phase, in: [bachelor] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: phase, in: [bachelor] }, { ref: details_needed } ] }
     title:
       de: "Planst du nach dem Bachelor einen Master?"
       en: "Are you planning a Master's after your Bachelor's?"
@@ -491,7 +530,8 @@ questions:
       - { max: 3, value: "2-3" }
       - { max: 5, value: "4-5" }
       - { max: 200, value: "6+" }
-    show_if: { q: phase, in: [bachelor, master, state_exam] }
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { all: [ { q: phase, in: [bachelor, master, state_exam] }, { ref: details_needed } ] }
     # Build 5: Titel je nach Phase und Master-Plänen (Team-Feedback: „inklusive Master“ passte nicht für alle)
     title:
       de: "Wie viele Semester Regelstudienzeit hat dein jetziger Studiengang noch?"
@@ -527,6 +567,8 @@ questions:
   - id: grades
     type: single
     track: true
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { ref: details_needed }
     title:
       de: "Wie ist dein aktueller Notendurchschnitt?"
       en: "What is your current grade average?"
@@ -563,6 +605,8 @@ questions:
   - id: engagement
     type: single
     track: true
+    # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
+    show_if: { ref: details_needed }
     title:
       de: "Engagierst du dich für andere?"
       en: "Do you get involved to help others?"

@@ -281,3 +281,33 @@ test("Hinweis „Master kann Zeitfenster verlängern“ nur bei unsicheren Maste
   const sent = trackedAnswers(questions, run({ ...base, phase: "bachelor", master_plan: "later" }).clean);
   assert.equal(sent.master_plan, "later");
 });
+
+// Build 6: Voraussetzungen schon geprüft → Detailfragen entfallen, Empfehlung bleibt gültig
+test("Voraussetzungen überspringen", () => {
+  const detail = ["citizenship", "resident", "prior_degree", "subject_change", "study_mode", "master_plan",
+    "remaining_semesters", "grades", "engagement"];
+  const vis = (a) => resolve(questions, a, named).visible.map((q) => q.id);
+  const known = { ...base, knows_scholarship: "yes_specific", which_scholarship: "bfw", citizenship: "non_eu" };
+  // Frage nur mit bestimmtem Stipendium im Blick, direkt vor den Detailfragen
+  const v0 = vis(known);
+  assert.ok(v0.includes("requirements_known"));
+  assert.equal(v0.indexOf("requirements_known") + 1, v0.indexOf("citizenship"));
+  assert.ok(!vis({ ...base, knows_scholarship: "no" }).includes("requirements_known"));
+  // „Ja“ → keine Detailfrage mehr sichtbar, vorhandene Detailantworten werden verworfen
+  const skipped = { ...known, requirements_known: "yes", grades: "very_good", remaining_semesters: 1 };
+  const v1 = vis(skipped);
+  for (const d of detail) assert.ok(!v1.includes(d), d);
+  const r = run(skipped);
+  assert.equal(r.clean.grades, undefined);
+  assert.ok(r.hints.includes("requirements_skipped"));
+  assert.ok(r.rec.primary, "Empfehlung vorhanden");
+  // „Nicht ganz sicher“ / „Nein“ → Detailfragen wie bisher
+  for (const v of ["unsure", "no"]) {
+    const vv = vis({ ...known, requirements_known: v });
+    assert.ok(vv.includes("citizenship") && vv.includes("grades"), v);
+    assert.ok(!run({ ...known, requirements_known: v }).hints.includes("requirements_skipped"));
+  }
+  // Sonderfall (Nicht-EU) führt ohne Überspringen zur Beratung, mit Überspringen nicht mehr
+  assert.equal(run({ ...known, requirements_known: "unsure" }).rec.primary, "beratung");
+  assert.equal(trackedAnswers(questions, r.clean).requirements_known, "yes");
+});

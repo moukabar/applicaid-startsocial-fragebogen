@@ -27,6 +27,9 @@ const UI = {
     hintsLead: (n) => n === 1 ? "1 Hinweis zu deiner Situation – zum Aufklappen antippen." : `${n} Hinweise zu deiner Situation – zum Aufklappen antippen.`, resourcesTitle: "Zum Weiterlesen",
     privateHintNote: "Beruht auf Angaben, die dein Gerät nicht verlassen haben.",
     restart: "Neu starten", editAnswers: "Antworten ändern", contact: "Fragen? Schreib uns:",
+    // Build 6: PDF über den Druckdialog des Browsers (nichts verlässt den Browser)
+    savePdf: "Ergebnis als PDF speichern", savePdfHelp: "Im Druckfenster „Als PDF sichern“ bzw. „Als PDF speichern“ wählen.",
+    printHeading: (d) => `ApplicAid – deine Stipendien-Orientierung vom ${d}`,
     sources: (n) => (n === 1 ? "Quelle" : "Quellen"),
     helpedLead: "Hat dir die Orientierung schon gereicht?",
     helpedButton: "Das hat mir geholfen, keine weitere Hilfe benötigt.",
@@ -51,6 +54,8 @@ const UI = {
     hintsLead: (n) => n === 1 ? "1 pointer for your situation – tap to expand." : `${n} pointers for your situation – tap to expand.`, resourcesTitle: "Further reading",
     privateHintNote: "Based on information that never left your device.",
     restart: "Start over", editAnswers: "Change answers", contact: "Questions? Email us:",
+    savePdf: "Save result as PDF", savePdfHelp: "In the print window, choose “Save as PDF”.",
+    printHeading: (d) => `ApplicAid – your scholarship orientation from ${d}`,
     sources: (n) => (n === 1 ? "Source" : "Sources"),
     helpedLead: "Was this guidance enough for you?",
     helpedButton: "This helped – I don’t need any further support.",
@@ -74,6 +79,7 @@ const state = {
   feedback: null, // Build 3/4: "helped" | "needs_help" – einmal pro Durchlauf
   ending: null, // Build 4: aktiver Ausstieg (rules.endings)
   sentEndings: new Set(),
+  sentExplains: new Set(), // Build 6: Erklärung pro Frage nur einmal zählen
   embedded: false,
 };
 
@@ -262,7 +268,8 @@ function goTo(question) {
     state.currentId = question.id;
     if (!state.sentSteps.has(question.id)) {
       state.sentSteps.add(question.id);
-      send("step", { step: question.id });
+      // Build 6: bisheriger anonymer Antwortstand mitsenden → Abbruchstellen in der CSV auswertbar
+      send("step", { step: question.id, answers: currentTracked() });
     }
   }
   render();
@@ -280,7 +287,7 @@ function advance() {
     // Nur öffentliche Ausstiege werden gezählt; track: false sendet nichts (private Frage)
     if (ending.track && !state.sentEndings.has(ending.id)) {
       state.sentEndings.add(ending.id);
-      send("ended", { step: state.currentId, rule: ending.id });
+      send("ended", { step: state.currentId, rule: ending.id, answers: currentTracked() }); // Build 6
     }
     render();
     return;
@@ -288,7 +295,15 @@ function advance() {
   goTo(nextQuestion(state.content.questions, state.answers, state.currentId, named()));
 }
 
+// Build 6: anonymer Antwortstand (nur track: true, Zahlen als Bereich; private Fragen nie)
+function currentTracked() {
+  const tracked = trackedAnswers(state.content.questions, resolved().answers);
+  return Object.keys(tracked).length ? tracked : undefined;
+}
+
 function back() {
+  // Build 6: Zurück zählen – häufiges Zurück an einer Stelle deutet auf eine unklare Frage
+  send("back", { step: state.screen === "result" ? "result" : state.currentId });
   state.ending = null; // Build 4: Ausstieg verlassen
   const prev = state.history.pop();
   if (prev === undefined) {
@@ -329,7 +344,15 @@ function renderQuestion() {
 
 function renderExplain(ex) {
   const L = state.lang;
-  return el("details", { class: "explain" },
+  // Build 6: Aufklappen einmal pro Frage und Durchlauf zählen (zeigt, wo Erklärungsbedarf ist)
+  const qid = state.currentId;
+  const ontoggle = (e) => {
+    if (e.target.open && qid && !state.sentExplains.has(qid)) {
+      state.sentExplains.add(qid);
+      send("explain", { step: qid });
+    }
+  };
+  return el("details", { class: "explain", ontoggle },
     el("summary", {}, t(ex.title, L) || ui("explainFallback"), reviewBadge(ex)),
     el("div", { class: "explain-body" },
       rich(t(ex.text, L)),
@@ -470,7 +493,10 @@ function renderResult() {
   }
 
   const offers = c.offers.offers;
+  // Build 6: Kopfzeile nur im PDF/Druck (Datum, damit man später weiß, von wann das Ergebnis ist)
+  const today = new Date().toLocaleDateString(L === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "long", year: "numeric" });
   const section = el("section", { class: "result" },
+    el("p", { class: "print-only print-heading" }, ui("printHeading", today)),
     el("div", { class: "card" },
       el("h1", {}, ui("resultTitle")),
       el("p", { class: "lead" }, ui("resultLead")),
@@ -484,7 +510,7 @@ function renderResult() {
   if (hints.length) {
     section.append(el("div", { class: "card" },
       el("h2", {}, ui("hintsTitle")),
-      el("p", { class: "help small" }, ui("hintsLead", hints.length)),
+      el("p", { class: "help small no-print" }, ui("hintsLead", hints.length)), // Build 6: im PDF ohne „antippen“
       el("div", { class: "hints" }, hints.map(renderHint)),
     ));
   }
@@ -498,6 +524,11 @@ function renderResult() {
       " – ", t(r.text, L)))),
     contactLine(c),
     el("p", { class: "disclaimer" }, t(c.offers.disclaimer, L)),
+    // Build 6: PDF speichern
+    el("div", { class: "pdf-box no-print" },
+      el("button", { type: "button", class: "btn btn-secondary", onclick: savePdf }, "⬇\u00a0", ui("savePdf")),
+      el("p", { class: "help small" }, ui("savePdfHelp")),
+    ),
     el("div", { class: "actions" },
       el("button", { type: "button", class: "btn btn-ghost", onclick: back }, "←\u00a0", ui("editAnswers")),
       el("div", { class: "spacer" }),
@@ -505,6 +536,20 @@ function renderResult() {
     ),
   ));
   $main.append(section);
+}
+
+// Build 6: PDF über den Druckdialog – vorher alle Hinweise aufklappen (auch bei Cmd/Strg+P über beforeprint).
+// Sie bleiben danach offen: Manche Browser (v. a. mobil) melden afterprint, bevor das PDF erzeugt ist.
+// Kein Server, keine Bibliothek: die Antworten bleiben im Browser.
+function expandForPrint() {
+  $main.querySelectorAll("details.hint:not([open])").forEach((d) => { d.open = true; });
+}
+window.addEventListener("beforeprint", expandForPrint);
+
+function savePdf() {
+  send("cta", { step: "result", cta: "pdf" });
+  expandForPrint();
+  window.print();
 }
 
 // Build 3/4: Effektivität messen – „geholfen“ oder „brauche noch Hilfe“, einmal pro Durchlauf
@@ -607,6 +652,7 @@ function restart() {
   state.feedback = null;
   state.ending = null;
   state.sentEndings = new Set();
+  state.sentExplains = new Set();
   state.screen = "intro";
   state.currentId = null;
   render();

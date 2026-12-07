@@ -44,7 +44,8 @@ class Event(BaseModel):
     run_id: str = Field(min_length=32, max_length=32)
     # Build 3: "helped" = Button „Das hat mir geholfen, keine weitere Hilfe benötigt.“
     # Build 4: "needs_help" = Button „Ich brauche noch weitere Hilfe“; "ended" = Ausstieg (rules.yaml → endings)
-    event: Literal["start", "step", "complete", "cta", "helped", "needs_help", "ended"]
+    # Build 6: "explain" = Erklärung zu einer Frage aufgeklappt; "back" = Zurück-Button (Hinweise auf unklare Stellen)
+    event: Literal["start", "step", "complete", "cta", "helped", "needs_help", "ended", "explain", "back"]
     lang: Literal["de", "en"]
     step: Optional[str] = Field(default=None, max_length=64)
     rule: Optional[str] = Field(default=None, max_length=64)
@@ -214,7 +215,8 @@ def _validate_event(ev: Event, content) -> None:
         val = getattr(ev, key)
         if val is not None and val not in content.offer_ids:
             bad(f"{key} unbekannt")
-    if ev.cta is not None and ev.cta not in (content.offer_ids | content.resource_ids):
+    # Build 6: "pdf" = Button „Ergebnis als PDF speichern“
+    if ev.cta is not None and ev.cta not in (content.offer_ids | content.resource_ids | {"pdf"}):
         bad("cta unbekannt")
     for h in ev.hints or []:
         if h not in content.public_hint_ids:
@@ -226,8 +228,15 @@ def _validate_event(ev: Event, content) -> None:
         if val not in allowed:
             bad(f"Wert für '{key}' unbekannt")
     # Nur zum jeweiligen Ereignistyp passende Felder
-    if ev.event != "complete" and (ev.answers or ev.hints or ev.primary or ev.secondary):
-        bad("Antworten/Empfehlung nur bei 'complete'")
+    # Build 6: Antwortstand auch bei 'step' und 'ended' (Abbrüche auswertbar) – gleiche Whitelist wie oben
+    if ev.answers and ev.event not in ("complete", "step", "ended"):
+        bad("Antworten nur bei 'step', 'complete' oder 'ended'")
+    if ev.event != "complete" and (ev.hints or ev.primary or ev.secondary):
+        bad("Empfehlung nur bei 'complete'")
+    if ev.event == "explain" and ev.step not in set(content.question_ids):
+        bad("Erklärung nur zu einer Frage")
+    if ev.event == "back" and ev.step not in set(content.question_ids) | {"result"}:
+        bad("Zurück nur von einer Frage oder der Ergebnisseite")
     if ev.rule and ev.event not in ("complete", "ended"):
         bad("rule nur bei 'complete' oder 'ended'")
     if ev.event == "cta" and not ev.cta:

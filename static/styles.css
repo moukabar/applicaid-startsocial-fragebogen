@@ -165,3 +165,29 @@ a { color: var(--c-brand); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Build 6: PDF / Druck – nur das Ergebnis, Hinweise ausgeklappt, Links ausgeschrieben */
+.print-only { display: none; }
+.pdf-box { margin-top: 18px; }
+.pdf-box .help { margin: 6px 0 0; }
+@media print {
+  @page { margin: 16mm 14mm; }
+  body, body.embedded { background: #fff; color: #000; font-size: 11pt; }
+  body.embedded .shell, .shell { height: auto; display: block; max-width: none; padding: 0; }
+  body.embedded main, main { overflow: visible; padding: 0; }
+  .topbar .lang, .progress, .no-print, .actions, .helped, .badge-review, .link-button { display: none !important; }
+  .print-only { display: block; }
+  .print-heading { font-size: 10pt; color: #444; margin: 0 0 8px; }
+  .card { box-shadow: none; border: 1px solid #ccc; padding: 14px 16px; margin-bottom: 10px; }
+  .offer .btn { background: none !important; color: #000 !important; border: 0; padding: 0; font-weight: 700; min-height: 0; }
+  .offer { break-inside: avoid; }
+  .hint { break-inside: avoid; }
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .hint-title { font-weight: 700; }
+  a { color: #000; }
+  .hint-body a[href^="http"]::after, .resources a[href^="http"]::after, .offer a[href^="http"]::after,
+  .source a[href^="http"]::after {
+    content: " (" attr(href) ")"; font-size: 8.5pt; color: #444; word-break: break-all;
+  }
+}
