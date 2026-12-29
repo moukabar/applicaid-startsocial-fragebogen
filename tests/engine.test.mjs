@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   evalCond, resolve, nextQuestion, route, matchHints, trackedAnswers, publicHintIds, remainingSemesters, bucket,
-  checkEnding, toggleMulti, questionTitle, calculatorShowsMaster,
+  checkEnding, toggleMulti, questionTitle, calculatorShowsMaster, isSelfHelp, endingHints,
 } from "../static/engine.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -114,9 +114,13 @@ test("Private Angaben: nur private Hinweise, nie im Tracking", () => {
   assert.equal(tracked.remaining_semesters, "4-5");
 });
 
-test("Kind allein löst nur den Kind-Hinweis aus, nicht den Zielgruppen-Hinweis", () => {
-  const { hints } = run({ ...base, target_group: ["parent"] });
-  assert.ok(hints.includes("tg_parent") && !hints.includes("tg_any"));
+// Build 7: „Ich habe ein Kind“ entfällt (Satzungs-Wortlaut); alle neun Satzungs-Gruppen lösen tg_any aus
+test("Zielgruppen-Hinweis für jede Satzungs-Gruppe, nicht für „Nichts davon“", () => {
+  for (const g of ["first_gen", "migration", "bipoc", "refugee", "low_income", "social_benefits", "health", "careleaver", "other_hurdles"]) {
+    assert.ok(run({ ...base, target_group: [g] }).hints.includes("tg_any"), g);
+  }
+  assert.ok(!run({ ...base, target_group: ["none"] }).hints.includes("tg_any"));
+  assert.ok(!rules.hints.some((h) => h.id === "tg_parent"));
 });
 
 test("Sichtbarkeit: abhängige Antworten verschwinden, wenn sich frühere Antworten ändern", () => {
@@ -207,23 +211,36 @@ test("Ausstieg: „Etwas anderes“ und unter 18 (öffentlich gezählt)", () => 
   assert.equal(checkEnding(rules, { phase: "bachelor" }), null, "vor der Altersfrage kein Ausstieg");
 });
 
-test("Ausstieg: keine Satzungs-Zielgruppe → privat, nichts wird gesendet", () => {
-  const base4 = { phase: "bachelor", age: 25 };
-  assert.equal(checkEnding(rules, base4), null, "vor der Zielgruppen-Frage kein Ausstieg");
-  const none = checkEnding(rules, { ...base4, target_group: ["none"] });
-  assert.equal(none.id, "not_target_group");
-  assert.equal(none.track, false);
-  assert.equal(checkEnding(rules, { ...base4, target_group: ["parent"] }).id, "not_target_group", "Kind allein ist keine Satzungs-Zielgruppe");
-  assert.equal(checkEnding(rules, { ...base4, target_group: ["parent", "first_gen"] }), null);
-  for (const g of ["first_gen", "migration", "bipoc", "refugee", "low_income", "health", "careleaver"]) {
-    assert.equal(checkEnding(rules, { ...base4, target_group: [g] }), null, g);
+// Build 7: kein Ausstieg mehr ohne Satzungs-Zielgruppe, sondern Selbsthilfe-Ergebnis; Logging identisch (L1)
+test("Keine Satzungs-Zielgruppe → weiter bis zum Selbsthilfe-Ergebnis, gesendet wird dasselbe", () => {
+  const base4 = { ...base, age: 25 };
+  assert.equal(checkEnding(rules, { ...base4, target_group: ["none"] }), null, "kein Ausstieg mehr");
+  assert.ok(!rules.endings.some((e) => e.id === "not_target_group"));
+  assert.equal(isSelfHelp(rules, { ...base4, target_group: ["none"] }), true);
+  assert.equal(isSelfHelp(rules, base4), false, "vor der Zielgruppen-Frage nicht");
+  for (const g of ["first_gen", "migration", "bipoc", "refugee", "low_income", "social_benefits", "health", "careleaver", "other_hurdles"]) {
+    assert.equal(isSelfHelp(rules, { ...base4, target_group: [g] }), false, g);
   }
+  // Alle Fragen bleiben sichtbar
+  const vis = (a) => resolve(questions, a, named).visible.map((q) => q.id);
+  assert.deepEqual(vis({ ...base4, target_group: ["none"] }), vis({ ...base4, target_group: ["first_gen"] }));
+  // Empfehlung, öffentliche Hinweise und gesendete Antworten unterscheiden sich nicht → Server erkennt nichts
+  const a = run({ ...base4, target_group: ["none"] });
+  const b = run({ ...base4, target_group: ["first_gen"] });
+  assert.deepEqual(a.rec, b.rec);
+  const pub = (r) => publicHintIds(matchHints(rules, r.clean));
+  assert.deepEqual(pub(a), pub(b));
+  assert.deepEqual(trackedAnswers(questions, a.clean), trackedAnswers(questions, b.clean));
 });
 
-test("Zielgruppe: Pflichtfrage, „Nichts davon“ schließt andere aus, „andere Schwierigkeiten“ entfernt", () => {
+test("Zielgruppe: Satzungs-Wortlaut, Pflichtfrage, „Nichts davon“ schließt andere aus", () => {
   const q = questions.find((x) => x.id === "target_group");
   assert.ok(!q.optional);
-  assert.ok(!q.options.some((o) => o.value === "other_hurdles"));
+  // Build 7: genau die neun Satzungs-Gruppen + „Nichts davon trifft zu“
+  assert.deepEqual(q.options.map((o) => o.value), ["first_gen", "migration", "bipoc", "refugee", "low_income",
+    "social_benefits", "health", "careleaver", "other_hurdles", "none"]);
+  assert.equal(q.options[0].label.de, "Personen aus einem nicht-akademischen Elternhaus");
+  assert.equal(q.options.at(-1).label.de, "Nichts davon trifft zu");
   let sel = toggleMulti(q, new Set(), "first_gen");
   sel = toggleMulti(q, sel, "health");
   assert.deepEqual([...sel].sort(), ["first_gen", "health"]);
@@ -310,4 +327,49 @@ test("Voraussetzungen überspringen", () => {
   // Sonderfall (Nicht-EU) führt ohne Überspringen zur Beratung, mit Überspringen nicht mehr
   assert.equal(run({ ...known, requirements_known: "unsure" }).rec.primary, "beratung");
   assert.equal(trackedAnswers(questions, r.clean).requirements_known, "yes");
+});
+
+// Build 7: knappe Frist, Aufenthaltsstatus „unsicher“, Hinweise auf der Ausstiegsseite
+test("Frist unter 6 Wochen: Mentoring mit eigenem Text (verkürztes Mentoring)", () => {
+  const known = { ...base, knows_scholarship: "yes_specific", stage: "not_started", deadline: "lt6w", requirements_known: "yes" };
+  const r = run(known);
+  assert.equal(r.rec.rule, "mentoring_short");
+  assert.equal(r.rec.primary, "mentoring");
+  assert.match(r.rec.reason.de, /knapp/);
+  assert.equal(run({ ...known, deadline: "6w_6m" }).rec.rule, "mentoring");
+  // Sonderfall geht weiterhin vor (Beratung)
+  assert.equal(run({ ...known, requirements_known: "unsure", citizenship: "non_eu", resident: "no" }).rec.primary, "beratung");
+});
+
+test("Aufenthaltsstatus: „unsicher“ eigener Hinweis, „nein“ Hinweis für internationale Studierende", () => {
+  const ne = { ...base, requirements_known: "unsure", citizenship: "non_eu" };
+  const h = (resident) => run({ ...ne, resident }).hints;
+  assert.ok(h("unsure").includes("resident_unsure") && !h("unsure").includes("non_eu_international"));
+  assert.ok(h("no").includes("non_eu_international") && !h("no").includes("resident_unsure"));
+  assert.ok(h("yes").includes("non_eu_resident"));
+  const q = questions.find((x) => x.id === "resident");
+  assert.match(q.title.de, /^Aufenthaltsstatus/);
+  assert.equal(q.help_list.length, 3);
+});
+
+test("Ausstieg unter 18 zeigt passende Hinweise (Schule bzw. Ausbildung)", () => {
+  const e = rules.endings.find((x) => x.id === "under_18");
+  assert.deepEqual(endingHints(rules, e, { phase: "school", age: 16 }).map((x) => x.id), ["school_programs"]);
+  assert.deepEqual(endingHints(rules, e, { phase: "apprenticeship", age: 17 }).map((x) => x.id), ["apprenticeship"]);
+  assert.deepEqual(endingHints(rules, e, { phase: "bachelor", age: 17 }), []);
+});
+
+test("Selbsthilfe-Fassungen von Hinweisen verweisen nicht auf persönliche Angebote", () => {
+  const withSh = rules.hints.filter((h) => h.self_help_text);
+  assert.equal(withSh.length, 6);
+  for (const h of withSh) {
+    for (const L of ["de", "en"]) {
+      assert.ok(h.self_help_text[L], `${h.id}.${L}`);
+      assert.doesNotMatch(h.self_help_text[L], /\bBeratung|Mentoring|\bconsultation|\bmentoring/, `${h.id}.${L}`); // „Studienberatung“ der Hochschule ist ok
+    }
+  }
+  // Jeder öffentliche Hinweis, der sonst auf Beratung/Mentoring verweist, hat eine Selbsthilfe-Fassung
+  for (const h of rules.hints.filter((x) => !x.id.startsWith("tg_"))) {
+    if (/Beratung|Mentoring/.test(h.text.de)) assert.ok(h.self_help_text, h.id);
+  }
 });

@@ -7,7 +7,7 @@
 import {
   isAnswered, resolve, nextQuestion, route, matchHints, trackedAnswers,
   publicHintIds, remainingSemesters, t, checkEnding, toggleMulti,
-  questionTitle, calculatorShowsMaster,
+  questionTitle, calculatorShowsMaster, isSelfHelp, endingHints,
 } from "./engine.js";
 
 const UI = {
@@ -15,7 +15,6 @@ const UI = {
     loading: "Lädt …",
     loadError: "Der Fragebogen konnte nicht geladen werden. Bitte lade die Seite neu.",
     next: "Weiter", back: "Zurück", skip: "Überspringen", noAnswer: "Keine Angabe",
-    questionOf: (i, n) => `Frage ${i} von ${n}`,
     explainFallback: "Was heißt das?", source: "Quelle", review: "Fachlich noch zu prüfen",
     private: "Bleibt auf deinem Gerät", multiHint: "Mehrfachauswahl möglich",
     numberInvalid: (min, max) => `Bitte gib eine Zahl zwischen ${min} und ${max} ein.`,
@@ -25,7 +24,6 @@ const UI = {
     resultTitle: "Unsere Empfehlung für dich", resultLead: "Auf Basis deiner Antworten passt das am besten:",
     alsoUseful: "Außerdem sinnvoll", hintsTitle: "Gut zu wissen",
     hintsLead: (n) => n === 1 ? "1 Hinweis zu deiner Situation – zum Aufklappen antippen." : `${n} Hinweise zu deiner Situation – zum Aufklappen antippen.`, resourcesTitle: "Zum Weiterlesen",
-    privateHintNote: "Beruht auf Angaben, die dein Gerät nicht verlassen haben.",
     restart: "Neu starten", editAnswers: "Antworten ändern", contact: "Fragen? Schreib uns:",
     // Build 6: PDF über den Druckdialog des Browsers (nichts verlässt den Browser)
     savePdf: "Ergebnis als PDF speichern", savePdfHelp: "Im Druckfenster „Als PDF sichern“ bzw. „Als PDF speichern“ wählen.",
@@ -42,7 +40,6 @@ const UI = {
     loading: "Loading …",
     loadError: "The questionnaire couldn't be loaded. Please reload the page.",
     next: "Next", back: "Back", skip: "Skip", noAnswer: "Prefer not to say",
-    questionOf: (i, n) => `Question ${i} of ${n}`,
     explainFallback: "What does this mean?", source: "Source", review: "Needs expert review",
     private: "Stays on your device", multiHint: "Select all that apply",
     numberInvalid: (min, max) => `Please enter a number between ${min} and ${max}.`,
@@ -52,7 +49,6 @@ const UI = {
     resultTitle: "Our recommendation for you", resultLead: "Based on your answers, this fits best:",
     alsoUseful: "Also useful", hintsTitle: "Good to know",
     hintsLead: (n) => n === 1 ? "1 pointer for your situation – tap to expand." : `${n} pointers for your situation – tap to expand.`, resourcesTitle: "Further reading",
-    privateHintNote: "Based on information that never left your device.",
     restart: "Start over", editAnswers: "Change answers", contact: "Questions? Email us:",
     savePdf: "Save result as PDF", savePdfHelp: "In the print window, choose “Save as PDF”.",
     printHeading: (d) => `ApplicAid – your scholarship orientation from ${d}`,
@@ -80,6 +76,10 @@ const state = {
   ending: null, // Build 4: aktiver Ausstieg (rules.endings)
   sentEndings: new Set(),
   sentExplains: new Set(), // Build 6: Erklärung pro Frage nur einmal zählen
+  // Build 7: noch nicht bestätigte Eingaben der aktuellen Frage (überleben den Sprachwechsel, nichts wird gesendet)
+  drafts: {}, draftFor: null,
+  // Build 7: Fortschritt läuft nicht rückwärts, außer bei „Zurück“
+  lastPct: 0, allowDecrease: false,
   embedded: false,
 };
 
@@ -209,6 +209,9 @@ function send(event, extra = {}) {
 // Rendering
 // ---------------------------------------------------------------------------
 function render() {
+  // Build 7: Entwürfe gehören zur angezeigten Frage – bei jedem Wechsel verwerfen, beim Sprachwechsel behalten
+  const draftKey = state.screen === "question" ? state.currentId : null;
+  if (draftKey !== state.draftFor) { state.drafts = {}; state.draftFor = draftKey; }
   document.documentElement.lang = state.lang;
   document.querySelectorAll(".lang button").forEach((b) => {
     b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang));
@@ -236,6 +239,10 @@ function updateProgress() {
     const idx = visible.findIndex((q) => q.id === state.currentId);
     pct = Math.round((idx / Math.max(visible.length, 1)) * 100);
   }
+  // Build 7: Kommen durch eine Antwort Fragen dazu, bleibt der Balken stehen statt zurückzuspringen
+  if (!state.allowDecrease) pct = Math.max(pct, state.lastPct);
+  state.allowDecrease = false;
+  state.lastPct = pct;
   $bar.style.width = `${pct}%`;
 }
 
@@ -304,6 +311,7 @@ function currentTracked() {
 function back() {
   // Build 6: Zurück zählen – häufiges Zurück an einer Stelle deutet auf eine unklare Frage
   send("back", { step: state.screen === "result" ? "result" : state.currentId });
+  state.allowDecrease = true; // Build 7: bei „Zurück“ darf der Balken zurückgehen
   state.ending = null; // Build 4: Ausstieg verlassen
   const prev = state.history.pop();
   if (prev === undefined) {
@@ -320,18 +328,19 @@ function back() {
 
 function renderQuestion() {
   const q = state.content.questions.find((x) => x.id === state.currentId);
-  const { visible, answers } = resolved();
-  const idx = visible.findIndex((x) => x.id === q.id);
+  const { answers } = resolved();
   const L = state.lang;
   const optional = Boolean(q.optional);
   // Build 5: Titel kann von früheren Antworten abhängen (z. B. Regelstudienzeit mit/ohne Master)
   const title = questionTitle(q, answers, named());
 
   const card = el("section", { class: "card question", "aria-labelledby": "q-title" },
-    el("p", { class: "counter" }, ui("questionOf", idx + 1, visible.length)),
+    // Build 7: kein „Frage x von y“ mehr – die Zahl ändert sich je nach Antworten (Team-Feedback)
     el("h2", { id: "q-title" }, t(title, L)),
     q.private ? el("p", { class: "badge badge-private" }, "🔒 ", ui("private")) : null,
     q.help ? el("p", { class: "help" }, t(q.help, L)) : null,
+    // Build 7: Hilfetext als Liste (z. B. Aufenthaltsstatus)
+    q.help_list ? el("ul", { class: "help help-list" }, q.help_list.map((x) => el("li", {}, t(x, L)))) : null,
     q.explain ? renderExplain(q.explain) : null,
   );
 
@@ -394,7 +403,8 @@ function renderSingle(q, optional) {
 
 function renderMulti(q) {
   const L = state.lang;
-  let selected = new Set(state.answers[q.id] || []);
+  // Build 7: Entwurf vor bestätigter Antwort (Sprachwechsel vor „Weiter“ behält die Auswahl)
+  let selected = new Set(state.drafts.multi || state.answers[q.id] || []);
   const list = el("div", { class: "options", role: "group", "aria-labelledby": "q-title" });
   const nextBtn = el("button", { type: "button", class: "btn btn-primary", onclick: () => {
     if (!selected.size && !q.optional) return; // Build 4: Pflichtfrage
@@ -416,6 +426,7 @@ function renderMulti(q) {
     }, el("span", { class: "box", "aria-hidden": "true" }), el("span", {}, t(o.label, L)));
     btn.addEventListener("click", () => {
       selected = toggleMulti(q, selected, o.value); // Build 4: exklusive Option („Nichts davon“)
+      state.drafts.multi = Array.from(selected); // Build 7
       updateNext();
     });
     buttons.push([btn, o.value]);
@@ -431,7 +442,9 @@ function renderNumber(q, optional) {
   const errorId = `err-${q.id}`;
   const input = el("input", {
     type: "number", inputmode: "numeric", min: q.min, max: q.max, step: "1", id: `in-${q.id}`,
-    value: typeof current === "number" ? String(current) : "", "aria-describedby": errorId,
+    // Build 7: Entwurf (eingetippt, noch nicht bestätigt) hat Vorrang vor der gespeicherten Antwort
+    value: state.drafts.number !== undefined ? state.drafts.number : (typeof current === "number" ? String(current) : ""),
+    "aria-describedby": errorId,
     "aria-labelledby": "q-title",
   });
   const error = el("p", { class: "error", id: errorId, role: "alert" });
@@ -447,6 +460,7 @@ function renderNumber(q, optional) {
     advance();
   };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter") submit(); });
+  input.addEventListener("input", () => { state.drafts.number = input.value; }); // Build 7
   const field = el("div", { class: "number-field" }, input, el("span", { class: "unit" }, t(q.unit, L)));
   // Build 5: Master-Feld der Rechenhilfe nur, wenn ein direkt anschließender Master geplant ist
   const withMaster = calculatorShowsMaster(q, resolved().answers, named());
@@ -471,10 +485,30 @@ function renderCalculator(target, withMaster = true) {
     apply.disabled = value === null;
   };
   const fields = withMaster ? [f1, f2, f3] : [f1, f2];
-  fields.forEach((f) => f.querySelector("input").addEventListener("input", recalc));
-  apply.addEventListener("click", () => { if (value !== null) { target.value = String(value); target.focus(); } });
-  return el("details", { class: "calc" }, el("summary", {}, "🧮 ", ui("calcTitle")),
+  // Build 7: Felder und Auf/Zu-Zustand im Entwurf halten (Sprachwechsel)
+  const saved = state.drafts.calc || {};
+  const keys = ["rsz", "cur", "ma"];
+  fields.forEach((f, i) => {
+    const inp = f.querySelector("input");
+    if (saved[keys[i]] !== undefined) inp.value = saved[keys[i]];
+    inp.addEventListener("input", () => {
+      state.drafts.calc = { ...(state.drafts.calc || {}), [keys[i]]: inp.value };
+      recalc();
+    });
+  });
+  apply.addEventListener("click", () => {
+    if (value !== null) {
+      target.value = String(value);
+      state.drafts.number = target.value; // Build 7
+      target.focus();
+    }
+  });
+  const details = el("details", { class: "calc" }, el("summary", {}, "🧮 ", ui("calcTitle")),
     el("div", { class: "calc-body" }, ...fields, out, apply));
+  if (saved.open) details.open = true;
+  details.addEventListener("toggle", () => { state.drafts.calc = { ...(state.drafts.calc || {}), open: details.open }; });
+  if (Object.keys(saved).some((k) => k !== "open")) recalc();
+  return details;
 }
 
 function renderResult() {
@@ -493,11 +527,13 @@ function renderResult() {
   }
 
   const offers = c.offers.offers;
+  // Build 7: Selbsthilfe-Ergebnis – nur die Anzeige ändert sich; gesendet wurde oben dasselbe wie bei allen
+  const selfHelp = isSelfHelp(c.rules, answers);
   // Build 6: Kopfzeile nur im PDF/Druck (Datum, damit man später weiß, von wann das Ergebnis ist)
   const today = new Date().toLocaleDateString(L === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "long", year: "numeric" });
   const section = el("section", { class: "result" },
     el("p", { class: "print-only print-heading" }, ui("printHeading", today)),
-    el("div", { class: "card" },
+    selfHelp ? renderSelfHelp(rec) : el("div", { class: "card" },
       el("h1", {}, ui("resultTitle")),
       el("p", { class: "lead" }, ui("resultLead")),
       offerCard(rec.primary, offers[rec.primary], true, t(rec.reason, L)),
@@ -511,11 +547,11 @@ function renderResult() {
     section.append(el("div", { class: "card" },
       el("h2", {}, ui("hintsTitle")),
       el("p", { class: "help small no-print" }, ui("hintsLead", hints.length)), // Build 6: im PDF ohne „antippen“
-      el("div", { class: "hints" }, hints.map(renderHint)),
+      el("div", { class: "hints" }, hints.map((h) => renderHint(h, selfHelp))),
     ));
   }
 
-  section.append(renderFeedback(rec));
+  section.append(renderFeedback(rec, selfHelp));
 
   section.append(el("div", { class: "card" },
     el("h2", {}, ui("resourcesTitle")),
@@ -538,6 +574,21 @@ function renderResult() {
   $main.append(section);
 }
 
+// Build 7: Selbsthilfe-Kopf – Dank, Satzungs-Hinweis, Multiplikator-Bitte; nur Angebote mit open_to_all
+function renderSelfHelp(rec) {
+  const L = state.lang;
+  const sh = state.content.rules.self_help;
+  const offers = state.content.offers.offers;
+  const open = [rec.primary, rec.secondary, ...Object.keys(offers)]
+    .filter((id, i, arr) => id && arr.indexOf(id) === i && offers[id] && offers[id].open_to_all === true);
+  return el("div", { class: "card self-help" },
+    el("h1", {}, t(sh.title, L), reviewBadge(sh)),
+    rich(t(sh.text, L)),
+    open.length ? el("h3", { class: "also" }, t(sh.offers_title, L) || ui("alsoUseful")) : null,
+    open.map((id, i) => offerCard(id, offers[id], i === 0, i === 0 && id === rec.primary ? t(rec.reason, L) : null)),
+  );
+}
+
 // Build 6: PDF über den Druckdialog – vorher alle Hinweise aufklappen (auch bei Cmd/Strg+P über beforeprint).
 // Sie bleiben danach offen: Manche Browser (v. a. mobil) melden afterprint, bevor das PDF erzeugt ist.
 // Kein Server, keine Bibliothek: die Antworten bleiben im Browser.
@@ -553,13 +604,24 @@ function savePdf() {
 }
 
 // Build 3/4: Effektivität messen – „geholfen“ oder „brauche noch Hilfe“, einmal pro Durchlauf
-function renderFeedback(rec) {
+function renderFeedback(rec, selfHelp = false) {
   const L = state.lang;
   const box = el("div", { class: "card helped" });
   const offer = state.content.offers.offers[rec.primary];
+  // Build 7: Selbsthilfe → „weitere Hilfe“ verweist auf den Wissensspeicher statt auf ein persönliches Angebot
+  const kb = (state.content.offers.resources || []).find((r) => r.id === "wissensspeicher" && r.url);
   const show = () => {
     if (state.feedback === "helped") {
       box.replaceChildren(el("p", { class: "helped-thanks", role: "status" }, "✓ ", ui("helpedThanks")));
+    } else if (selfHelp && !offer.open_to_all) {
+      const sh = state.content.rules.self_help;
+      box.replaceChildren(
+        el("p", { class: "helped-lead", role: "status" }, t(sh.needs_help, L)),
+        kb ? el("a", {
+          class: "btn btn-primary", href: kb.url, target: "_blank", rel: "noopener",
+          onclick: () => send("cta", { cta: kb.id }),
+        }, t(kb.title, L), " ↗") : null,
+      );
     } else {
       box.replaceChildren(
         el("p", { class: "helped-lead", role: "status" }, ui("needsHelpText", t(offer.title, L))),
@@ -604,6 +666,11 @@ function renderEnded() {
     e.links && e.links.length ? el("p", { class: "links" }, e.links.map((lk, i) => [
       i ? " " : "", el("a", { class: "btn btn-secondary", href: lk.url, target: "_blank", rel: "noopener" }, t(lk.label, L), " ↗"),
     ])) : null,
+    // Build 7: passende Hinweise (z. B. Schulstipendien bei unter 18)
+    (() => {
+      const hs = endingHints(c.rules, e, resolved().answers);
+      return hs.length ? el("div", { class: "hints ended-hints" }, hs.map(renderHint)) : null;
+    })(),
     contactLine(c),
     el("div", { class: "actions" },
       el("button", { type: "button", class: "btn btn-ghost", onclick: back }, "← ", ui("endedBack")),
@@ -628,17 +695,20 @@ function offerCard(id, offer, primary, reason) {
 }
 
 // Build 1: Hinweise aufklappbar – bei vielen Treffern bleibt die Ergebnisseite übersichtlich
-function renderHint(h) {
+// Build 7: keine Datenschutz-Zeile mehr unter Hinweisen aus privaten Fragen (Team-Feedback: Hinweis nur
+// einmal auf der Startseite; das Schild an den zwei sensiblen Fragen bleibt)
+function renderHint(h, selfHelp = false) {
   const L = state.lang;
+  // Build 7: im Selbsthilfe-Ergebnis die Fassung ohne Verweis auf Beratung/Mentoring (falls vorhanden)
+  const text = selfHelp && h.self_help_text ? h.self_help_text : h.text;
   return el("details", { class: "hint" },
     el("summary", {}, el("span", { class: "hint-title" }, t(h.title, L)), reviewBadge(h)),
     el("div", { class: "hint-body" },
-    rich(t(h.text, L)),
+    rich(t(text, L)),
     h.links && h.links.length ? el("p", { class: "links" }, h.links.map((lk, i) => [
       i ? " · " : "", el("a", { href: lk.url, target: "_blank", rel: "noopener" }, t(lk.label, L), "\u00a0↗"),
     ])) : null,
     sourcesLine(h.sources),
-    h.private ? el("p", { class: "source" }, "🔒 ", ui("privateHintNote")) : null,
     ),
   );
 }
@@ -653,6 +723,8 @@ function restart() {
   state.ending = null;
   state.sentEndings = new Set();
   state.sentExplains = new Set();
+  state.lastPct = 0; // Build 7
+  state.allowDecrease = true;
   state.screen = "intro";
   state.currentId = null;
   render();

@@ -19,15 +19,15 @@ factsheets:
     zitiert: 6
     url: "https://drive.google.com/file/d/10kItsWeJVNzx3guIRUqvD4iYwdBOu6H-/view?usp=share_link"
 
+  - id: intl
+    title: "Scholarships for International Students"
+    zitiert: 6
+    url: "https://drive.google.com/file/d/1rq2evcPPpkC9e-pvHjfCJKyPDBLViy30/view?usp=share_link"
+
   - id: master
     title: "Master und Stipendium"
     zitiert: 5
     url: "https://drive.google.com/file/d/14lYaRop17M28WaXdzHicdT0RBZwp2OSo/view?usp=sharing"
-
-  - id: intl
-    title: "Scholarships for International Students"
-    zitiert: 5
-    url: "https://drive.google.com/file/d/1rq2evcPPpkC9e-pvHjfCJKyPDBLViy30/view?usp=share_link"
 
   - id: fachwechsel
     title: "Studienfachwechsel & Zweitstudium"
@@ -124,11 +124,6 @@ factsheets:
     zitiert: 1
     url: "https://drive.google.com/file/d/1nJU_9unxB-xLqzBZxKNYBNdWnpUvF-84/view?usp=sharing"
 
-  - id: kind
-    title: "Stipendien für Studierende mit Kind"
-    zitiert: 1
-    url: "https://drive.google.com/file/d/1j99_ULhd1msS6UuZIvLTWp2WN_-pqOQf/view?usp=sharing"
-
   - id: master_ausland
     title: "Vollstipendien für ein Master im Ausland"
     zitiert: 1
@@ -143,3 +138,8 @@ factsheets:
     title: "Übersicht Schüler:innen-Stipendien"
     zitiert: 1
     url: "https://drive.google.com/file/d/1cvdS1nG6ziGQTzbT6LxfX3dD6gLi9Zsy/view?usp=sharing"
+
+  - id: kind
+    title: "Stipendien für Studierende mit Kind"
+    zitiert: 0
+    url: "https://drive.google.com/file/d/1j99_ULhd1msS6UuZIvLTWp2WN_-pqOQf/view?usp=sharing"

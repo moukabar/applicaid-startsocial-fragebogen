@@ -252,6 +252,13 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             earlier = {x["id"] for x in questions[:idx]}
             for r in refs - earlier:
                 errors.append(f"questions.{q['id']}.show_if: verweist auf spätere Frage '{r}'")
+        # Build 7: Hilfetext als Liste
+        if "help_list" in q:
+            if not isinstance(q["help_list"], list) or not q["help_list"]:
+                errors.append(f"questions.{q['id']}.help_list: braucht eine nicht-leere Liste")
+            else:
+                for li, item in enumerate(q["help_list"]):
+                    _check_i18n(item, f"questions.{q['id']}.help_list[{li}]", errors)
         # Build 5: Titel-Varianten und Master-Feld der Rechenhilfe – nur frühere Fragen
         earlier = {x["id"] for x in questions[:idx]}
         variants = q.get("title_variants")
@@ -323,6 +330,8 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             public_hints.add(hid)
         _check_i18n(h.get("title"), f"{where}.title", errors)
         _check_i18n(h.get("text"), f"{where}.text", errors)
+        if "self_help_text" in h:  # Build 7: Fassung fürs Selbsthilfe-Ergebnis
+            _check_i18n(h.get("self_help_text"), f"{where}.self_help_text", errors)
         _check_sources(h, where, set(fs_map), errors)
         for link in h.get("links", []):
             if not str(link.get("url", "")).startswith("https://"):
@@ -351,6 +360,27 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             if not str(link.get("url", "")).startswith("https://"):
                 errors.append(f"{where}: Link muss mit https:// beginnen")
             _check_i18n(link.get("label"), f"{where}.link.label", errors)
+        # Build 7: Ausstiege können passende Hinweise mitzeigen (nur bekannte Hinweis-IDs)
+        for hid in e.get("hints") or []:
+            if hid not in hint_ids:
+                errors.append(f"{where}.hints: unbekannter Hinweis '{hid}'")
+
+    # Build 7: Selbsthilfe-Ergebnis (privat, steuert nur die Anzeige – wird nie gesendet)
+    sh = rules.get("self_help")
+    if sh is not None:
+        where = "rules.self_help"
+        if not isinstance(sh, dict) or "when" not in sh:
+            errors.append(f"{where}: braucht 'when', 'title' und 'text'")
+        else:
+            _walk_condition(sh.get("when"), f"{where}.when", qmap, named, errors)
+            _check_i18n(sh.get("title"), f"{where}.title", errors)
+            _check_i18n(sh.get("text"), f"{where}.text", errors)
+            for key in ("offers_title", "needs_help"):
+                if key in sh:
+                    _check_i18n(sh.get(key), f"{where}.{key}", errors)
+    for oid, off in (offers.get("offers") or {}).items():
+        if "open_to_all" in off and not isinstance(off["open_to_all"], bool):
+            errors.append(f"offers.{oid}.open_to_all: muss true oder false sein")
 
     # Build 4: optionales Logo (Pfad unter /static/, Datei muss existieren)
     # Build 4: Kontaktadresse ist optional (leer = Zeile ausgeblendet), wenn gesetzt muss sie plausibel sein

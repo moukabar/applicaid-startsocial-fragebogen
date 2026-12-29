@@ -167,9 +167,11 @@ def test_needs_help_event(client):
 
 
 def test_private_ending_must_not_be_tracked(tmp_path):
+    # Build 7: not_target_group gibt es nicht mehr → Ausstieg auf privater Frage künstlich anlegen
     d = _copy(tmp_path)
     rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
-    next(e for e in rules["endings"] if e["id"] == "not_target_group")["track"] = True
+    rules["endings"].append({"id": "test_private", "track": True, "when": {"q": "target_group", "includes": "none"},
+                             "title": {"de": "x", "en": "x"}, "text": {"de": "x", "en": "x"}})
     (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
     with pytest.raises(ContentError, match="track: false"):
         validate(d)
@@ -186,7 +188,9 @@ def test_logo_path_checked(tmp_path):
 
 def test_public_endings_and_empty_podcast(client):
     data = client.get("/api/content").json()
-    assert [e["id"] for e in data["rules"]["endings"]] == ["other_phase", "under_18", "not_target_group"]
+    # Build 7: Zielgruppen-Ausstieg ersetzt durch self_help (nur Anzeige)
+    assert [e["id"] for e in data["rules"]["endings"]] == ["other_phase", "under_18"]
+    assert "when" in data["rules"]["self_help"]
     podcast = next(r for r in data["offers"]["resources"] if r["id"] == "podcast")
     assert podcast["url"] == ""  # wird ausgeblendet, bis das Team den Link liefert
 
@@ -273,3 +277,36 @@ def test_build6_events(client):
     assert any(";explain;remaining_semesters;" in r for r in rows)
     assert any(";back;result;" in r for r in rows)
     assert any(";cta;" in r and ";pdf;" in r for r in rows)
+
+
+
+# Build 7: neue Inhaltsfelder werden geprüft
+def test_build7_content_checks(tmp_path):
+    d = _copy(tmp_path)
+    rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
+    next(e for e in rules["endings"] if e["id"] == "under_18")["hints"] = ["gibt_es_nicht"]
+    del rules["self_help"]["title"]["en"]
+    (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    offers["offers"]["workshop_basics"]["open_to_all"] = "ja"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    qs = yaml.safe_load((d / "questions.yaml").read_text(encoding="utf-8"))
+    next(q for q in qs["questions"] if q["id"] == "resident")["help_list"] = []
+    (d / "questions.yaml").write_text(yaml.safe_dump(qs, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError) as e:
+        validate(d)
+    msg = str(e.value)
+    assert "under_18.hints: unbekannter Hinweis 'gibt_es_nicht'" in msg
+    assert "rules.self_help.title" in msg
+    assert "workshop_basics.open_to_all" in msg
+    assert "resident.help_list" in msg
+
+
+def test_self_help_event_looks_normal(client):
+    # L1: Ein Selbsthilfe-Durchlauf sendet ein ganz normales complete – keine Zielgruppen-Angabe, kein Marker
+    run = "1234abcd1234abcd1234abcd1234abcd"
+    ok = {"run_id": run, "event": "complete", "step": "result", "lang": "de", "rule": "mentoring_short",
+          "primary": "mentoring", "answers": {"phase": "bachelor", "deadline": "lt6w"}}
+    assert client.post("/api/event", json=ok).status_code == 204
+    assert client.post("/api/event", json={**ok, "answers": {"target_group": "none"}}).status_code == 422
+    assert client.post("/api/event", json={**ok, "rule": "self_help"}).status_code == 422

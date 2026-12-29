@@ -9,6 +9,8 @@
 branding:
   logo: ""
 
+# Build 7: open_to_all: true → Angebot erscheint auch im Selbsthilfe-Ergebnis (ohne Satzungs-Zielgruppe).
+# Standard false. Z. B. bei den Workshops auf true setzen, wenn sie für alle offen sind (Klärung läuft).
 offers:
   beratung:
     title: { de: "Stipendienberatung", en: "Scholarship consultation" }

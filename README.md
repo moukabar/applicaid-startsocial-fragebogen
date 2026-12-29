@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 6)
+# ApplicAid – Stipendien-Orientierung (Build 7)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -37,7 +37,7 @@ Tests: `bash test.sh`. Die JS-Tests laufen nur, wenn Node.js installiert ist.
 | Cookies / localStorage | **Nein**. Eine Zufalls-ID pro Durchlauf liegt nur im Arbeitsspeicher der Seite. |
 | Zielgruppe (Art. 9 DSGVO) und Aufenthaltsstatus | **Nein**. Die Antworten verlassen den Browser nie. Der Server lehnt sie ab, und Hinweise, die darauf beruhen, werden nicht gezählt. |
 | Datum und **sekundengenauer Zeitstempel** (seit Build 2), Sprache, besuchte Fragen, Empfehlung, Klicks auf Angebote, Rückmeldung „geholfen“ / „brauche noch Hilfe“ (seit Build 3/4), Ausstieg „unter 18“ bzw. „Etwas anderes“ (seit Build 4) | Ja |
-| Ausstieg wegen fehlender Satzungs-Zielgruppe | **Nein**, beruht auf der privaten Zielgruppen-Frage; in der CSV endet der Durchlauf nur nach dieser Frage |
+| Ob jemand zur Satzungs-Zielgruppe gehört (seit Build 7 Selbsthilfe-Ergebnis statt Ausstieg) | **Nein**. Die Empfehlung wird ohne Zielgruppe berechnet und für alle gleich gesendet; nur die Anzeige unterscheidet sich. In der CSV sind Selbsthilfe-Durchläufe nicht erkennbar. |
 | Grobe Antworten (Bildungsphase, **Altersgruppe** statt Alter, Notenband, Anliegen …) | Ja, anonym. Seit Build 6 auch als **Zwischenstand** bei jeder angezeigten Frage und beim Ausstieg, also auch, wenn der Fragebogen nicht abgeschlossen wird |
 | Erklärung aufgeklappt, „Zurück“ getippt, PDF gespeichert (seit Build 6) | Ja, anonym (nur welche Frage, keine Inhalte) |
 | Inhalt des PDFs | **Nein**. Das PDF entsteht im Browser über den Druckdialog. |
@@ -47,14 +47,18 @@ Tests: `bash test.sh`. Die JS-Tests laufen nur, wenn Node.js installiert ist.
 Die Whitelist ergibt sich aus `track: true` in `content/questions.yaml` und wird **serverseitig** erzwungen. Die Inhaltsprüfung verhindert außerdem, dass eine öffentliche Hinweis- oder Regel-ID von einer privaten Frage abhängt. Sonst würde die gesendete ID die private Antwort verraten.
 
 ## Ablauf und Ausstiege (seit Build 4)
-Reihenfolge: **Bildungsphase → Alter → Zielgruppe → restliche Fragen**. Alter und Zielgruppe sind Pflichtfragen. Der Fragebogen endet vorzeitig mit einem eigenen Hinweis, wenn:
+Reihenfolge: **Bildungsphase → Alter → Zielgruppe → restliche Fragen**. Alter und Zielgruppe sind Pflichtfragen. Die Zielgruppen-Frage nutzt seit Build 7 die neun Gruppen im Wortlaut der Vereinssatzung plus „Nichts davon trifft zu“; die Liste der Zielgruppen-Werte steht einmal in `rules.yaml → conditions.tg_member`. Der Fragebogen endet vorzeitig mit einem eigenen Hinweis, wenn:
 - bei der Bildungsphase „Etwas anderes“ gewählt wird (`other_phase`),
 - die Person jünger als 18 ist (`under_18`, Jugendschutz),
-- keine Satzungs-Zielgruppe zutrifft (`not_target_group`). Dabei wird nichts gesendet.
+- ~~keine Satzungs-Zielgruppe zutrifft~~ – seit Build 7 stattdessen **Selbsthilfe-Ergebnis** (`rules.yaml → self_help`): alle Fragen, alle Hinweise, Factsheets und Links, aber keine persönlichen Angebote. Angebote mit `open_to_all: true` in `offers.yaml` erscheinen dort trotzdem. Hinweise mit `self_help_text` zeigen dort eine Fassung ohne Verweis auf Beratung/Mentoring.
+
+Ausstiegsseiten können seit Build 7 passende Hinweise mitzeigen (`hints: [...]` am Ausstieg; angezeigt werden nur die, deren Bedingung zutrifft).
 
 Über „Antwort ändern“ kommt man zur Frage zurück. Die Texte stehen in `content/rules.yaml` unter `endings`.
 
 **Voraussetzungen überspringen (seit Build 6):** Wer ein bestimmtes Stipendium im Blick hat, wird nach der Frist gefragt, ob die Voraussetzungen schon geprüft sind (`requirements_known`). Bei „Ja“ entfallen die neun Voraussetzungsfragen (Bedingung `details_needed` in `rules.yaml`), und auf der Ergebnisseite erscheint der Hinweis `requirements_skipped`. Sonderfälle, die nur aus diesen Fragen folgen (Zweitstudium, später Fachwechsel, ≤ 1 Semester, Teilzeit, Nicht-EU), lösen dann keine Beratungsempfehlung aus.
+
+**Seit Build 7 außerdem:** verkürztes Mentoring bei Frist unter 6 Wochen (Regel `mentoring_short`), Aufenthaltsstatus mit Liste (`help_list`) und eigenem Hinweis bei „unsicher“ (`resident_unsure`), Fortschritt nur noch als Balken (läuft nicht rückwärts, außer bei „Zurück“), Datenschutz-Zeile unter Hinweisen entfernt, unbestätigte Eingaben überleben den Sprachwechsel.
 
 **Ergebnis als PDF (seit Build 6):** Der Button öffnet den Druckdialog des Browsers („Als PDF sichern“). Das Drucklayout klappt alle Hinweise auf, schreibt Links aus, setzt das Datum oben hin und blendet Buttons aus.
 

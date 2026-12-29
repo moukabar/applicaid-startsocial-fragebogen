@@ -1,9 +1,29 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 6 (06.12.2026)
+Letzte Aktualisierung: Build 7 (29.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 7 – Drittes Team-Feedback (29.12.)
+- Selbsthilfe-Ergebnis statt Ausstieg "keine Satzungs-Zielgruppe" (A1): alle Fragen, alle Hinweise, Factsheets,
+  Links; keine persönlichen Angebote (außer offers.yaml → open_to_all: true). Dank + Multiplikator-Bitte.
+  Logging wie bei allen (L1): Empfehlung ohne Zielgruppe berechnet → Server kann Selbsthilfe nicht erkennen.
+  6 Hinweise mit self_help_text (ohne Verweis auf Beratung/Mentoring), "weitere Hilfe" → Wissensspeicher.
+- Zielgruppen-Frage im Satzungs-Wortlaut (9 Gruppen + "Nichts davon trifft zu"), Titel "Gehörst du zu einer
+  dieser Gruppen?". Neu: social_benefits, other_hurdles. Entfallen: parent und Hinweis tg_parent.
+  Zielgruppen-Liste zentral in conditions.tg_member (für tg_any und self_help).
+- "Etwas anderes": zusätzlicher Satz + Button zur Beratung (kein E-Mail-Link, Entscheidung vom 04.12. bleibt).
+- Unter 18: Ausstiegsseite zeigt passende Hinweise (Schule / Ausbildung).
+- Datenschutz (B1): Zeile "Beruht auf Angaben …" unter Hinweisen und Satz in der Zielgruppen-Erklärung entfernt;
+  Startseite + Schild an den zwei sensiblen Fragen bleiben.
+- Frist < 6 Wochen + konkretes Stipendium: neue Regel mentoring_short (Mentoring, eigener Text, review).
+- Fehlerbehebung: Sprachwechsel vor "Weiter" löschte Mehrfachauswahl/Zahl/Rechenhilfe. Ursache: Neuzeichnen aus
+  bestätigten Antworten. Lösung: Entwurf pro Frage (state.drafts), beim Fragewechsel verworfen.
+- Fortschritt: "Frage x von y" entfernt; Balken läuft nicht rückwärts (außer bei "Zurück").
+- Aufenthaltsstatus: Titel "Aufenthaltsstatus: …", Fälle als Liste (help_list), Antworten "Ja, mindestens einer /
+  Nein, keiner / Bin mir nicht sicher"; "unsicher" → neuer Hinweis resident_unsure (review).
+- Tests: 42 pytest-Tests (+2, 2 angepasst), 27 Node-Tests (+4, 3 ersetzt).
+
 Build 6 – PDF, Überspringen, feineres Logging (06.12.)
 - Ergebnis als PDF: Button öffnet den Druckdialog; Drucklayout (Hinweise aufgeklappt, Links ausgeschrieben,
   Datum oben, keine Buttons). Nichts verlässt den Browser. Klick wird als cta=pdf gezählt.
@@ -125,8 +145,8 @@ Technik (nächste Builds)
 [ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
 [x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
 [x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
-[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 7.
-[ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. Button im Ausstieg not_target_group.
+[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 8.
+[ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. open_to_all: true in offers.yaml (kein Build nötig).
 [ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
 [ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
 [ ] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool

@@ -118,10 +118,13 @@ questions:
     type: multi
     track: false
     private: true
-    # Build 4: Pflichtfrage (Entscheidung E3). Ohne Satzungs-Zielgruppe endet der Fragebogen (rules.yaml → endings).
+    # Build 4: Pflichtfrage (Entscheidung E3).
+    # Build 7: Ohne Satzungs-Zielgruppe geht es weiter, am Ende Selbsthilfe-Ergebnis (rules.yaml → self_help).
+    # Build 7: Datenschutz-Satz aus der Erklärung entfernt (Team-Feedback: Hinweis nur einmal; Schild bleibt).
+    # Build 7: Titel passend zum Satzungs-Wortlaut der Optionen (3. Person)
     title:
-      de: "Trifft etwas davon auf dich zu?"
-      en: "Does any of this apply to you?"
+      de: "Gehörst du zu einer dieser Gruppen?"
+      en: "Do you belong to one of these groups?"
     help:
       de: "Wenn nichts davon zutrifft, wähle die letzte Option."
       en: "If none of these applies, choose the last option."
@@ -129,35 +132,36 @@ questions:
       title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
       text:
         de: |
-          ApplicAid unterstützt laut Vereinssatzung Menschen, die auf ihrem Bildungsweg Hürden erleben – nur für diese Gruppen können wir da sein. Viele Förderwerke suchen ausdrücklich nach Personen, deren Weg nicht selbstverständlich war – und es gibt spezielle Programme und Nachteilsausgleiche.
-
-          **Diese Angaben verlassen dein Gerät nicht.** Sie werden weder gespeichert noch übertragen, sondern nur hier im Browser genutzt, um dir passende Hinweise zu zeigen.
+          Unsere persönlichen Angebote wie Beratung und Mentoring richten sich laut Vereinssatzung an Menschen, die auf ihrem Bildungsweg Hürden erleben. Hinweise zu Stipendien bekommst du in jedem Fall. Viele Förderwerke suchen ausdrücklich nach Personen, deren Weg nicht selbstverständlich war – und es gibt spezielle Programme und Nachteilsausgleiche.
         en: |
-          Under its statutes, ApplicAid supports people who face obstacles in their education – these are the groups we can work with. Many foundations explicitly look for people whose path wasn't a given – and there are dedicated programmes and accommodations.
-
-          **This information never leaves your device.** It is neither stored nor transmitted; it is only used here in your browser to show you relevant pointers.
+          Under our statutes, our personal offers such as consultations and mentoring are for people who face obstacles in their education. You'll get pointers on scholarships either way. Many foundations explicitly look for people whose path wasn't a given – and there are dedicated programmes and accommodations.
       sources: [stipendienwuerdig, readme]
+    # Build 7: Optionen im Wortlaut der Vereinssatzung (Robert, 29.12.); „Ich habe ein Kind“ entfällt,
+    # „anderweitige Schwierigkeiten“ kommt zurück, Sozialleistungen eigene Option. Werte bleiben stabil
+    # (Regeln/Hinweise), die Liste der Zielgruppen-Werte steht in rules.yaml → conditions.tg_member.
     options:
       - value: first_gen
-        label: { de: "Ich komme aus einem nicht-akademischen Elternhaus", en: "My parents didn't go to university" }
+        label: { de: "Personen aus einem nicht-akademischen Elternhaus", en: "People from a non-academic family background" }
       - value: migration
-        label: { de: "Ich habe eine Migrationsgeschichte", en: "I have a migration background" }
+        label: { de: "Menschen mit Migrationsgeschichte", en: "People with a migration background" }
       - value: bipoc
-        label: { de: "Ich bin BIPoC (Black, Indigenous, People of Color)", en: "I'm BIPoC (Black, Indigenous, People of Color)" }
+        label: { de: "Black, Indigenous and People of Color (kurz: BIPoC)", en: "Black, Indigenous and People of Color (BIPoC)" }
       - value: refugee
-        label: { de: "Ich habe Fluchterfahrung", en: "I have experience of forced migration (refugee)" }
+        label: { de: "Personen mit Fluchterfahrung", en: "People with refugee experience" }
       - value: low_income
-        label: { de: "Ich habe wenig Geld (z. B. BAföG) oder bin mit Sozialleistungen aufgewachsen bzw. lebe davon", en: "I have little money (e.g. BAföG) or grew up with / live on social benefits" }
+        label: { de: "Personen mit niedrigem sozioökonomischen Status (z.B. Personen, die BAföG beziehen)", en: "People with low socio-economic status (e.g. people receiving BAföG)" }
+      - value: social_benefits
+        label: { de: "Personen, die mit Sozialleistungen (z.B. Sozialhilfe, Hartz IV oder Bürgergeld) / in Armut aufgewachsen sind oder derzeit damit leben", en: "People who grew up with or currently live on social benefits (e.g. social assistance, Hartz IV or Bürgergeld) / in poverty" }
       - value: health
-        label: { de: "Ich habe eine chronische Erkrankung oder eine psychische oder körperliche Beeinträchtigung", en: "I have a chronic illness or a mental or physical impairment" }
+        label: { de: "Chronisch kranke Menschen und Personen mit psychischer oder physischer Beeinträchtigung", en: "People with a chronic illness and people with a mental or physical impairment" }
       - value: careleaver
-        label: { de: "Ich lebe oder lebte in der stationären Jugendhilfe (z. B. Wohngruppe, Pflegefamilie)", en: "I live or lived in residential youth care (e.g. group home, foster family)" }
-      - value: parent
-        label: { de: "Ich habe ein Kind oder Kinder", en: "I have a child or children" }
-      # Build 4: schließt alle anderen Optionen aus (exclusive) und beendet den Fragebogen
+        label: { de: "Personen, die in der stationären Jugendhilfe (z.B. einer Wohngruppe oder Pflegefamilie) leben oder gelebt haben (auch Careleaver genannt)", en: "People who live or have lived in residential youth care (e.g. a group home or foster family), also called care leavers" }
+      - value: other_hurdles
+        label: { de: "Menschen, die anderweitigen Schwierigkeiten in der Bildungsbiographie ausgesetzt sind oder waren", en: "People who face or have faced other difficulties in their educational path" }
+      # Build 4: schließt alle anderen Optionen aus (exclusive); Build 7: führt zum Selbsthilfe-Ergebnis
       - value: none
         exclusive: true
-        label: { de: "Nichts davon trifft auf mich zu", en: "None of these applies to me" }
+        label: { de: "Nichts davon trifft zu", en: "None of these applies" }
 
   # ---------------------------------------------------------------------------
   - id: goal
@@ -345,12 +349,14 @@ questions:
     private: true
     # Build 6: entfällt, wenn die Voraussetzungen schon geprüft sind
     show_if: { all: [ { q: citizenship, in: [non_eu] }, { ref: details_needed } ] }
+    # Build 7: „Aufenthaltsstatus“ vorne, Fälle als Liste statt Aneinanderreihung (Team-Feedback)
     title:
-      de: "Trifft einer dieser Punkte auf dich zu?"
-      en: "Does one of these apply to you?"
-    help:
-      de: "Niederlassungserlaubnis oder Daueraufenthalt · anerkannter Schutzstatus (Asyl, Flüchtlingsschutz, subsidiärer Schutz) · seit mindestens 15 Monaten ununterbrochen erlaubter, gestatteter oder geduldeter Aufenthalt in Deutschland"
-      en: "Settlement or permanent residence permit · recognised protection status (asylum, refugee status, subsidiary protection) · at least 15 months of uninterrupted permitted, authorised or tolerated residence in Germany"
+      de: "Aufenthaltsstatus: Trifft einer dieser Punkte auf dich zu?"
+      en: "Residence status: does one of these apply to you?"
+    help_list:
+      - { de: "Niederlassungserlaubnis oder Daueraufenthalt", en: "Settlement or permanent residence permit" }
+      - { de: "Anerkannter Schutzstatus (Asyl, Flüchtlingsschutz, subsidiärer Schutz)", en: "Recognised protection status (asylum, refugee status, subsidiary protection)" }
+      - { de: "Seit mindestens 15 Monaten ununterbrochen erlaubter, gestatteter oder geduldeter Aufenthalt in Deutschland", en: "At least 15 months of uninterrupted permitted, authorised or tolerated residence in Germany" }
     explain:
       title: { de: "Was bedeutet das?", en: "What does this mean?" }
       text:
@@ -369,9 +375,9 @@ questions:
       sources: [intl, refugees]
     options:
       - value: "yes"
-        label: { de: "Ja", en: "Yes" }
+        label: { de: "Ja, mindestens einer", en: "Yes, at least one" }
       - value: "no"
-        label: { de: "Nein", en: "No" }
+        label: { de: "Nein, keiner", en: "No, none" }
       - value: unsure
         label: { de: "Bin mir nicht sicher", en: "I'm not sure" }
 

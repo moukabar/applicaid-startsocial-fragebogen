@@ -53,6 +53,14 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | CSV hat viel mehr Zeilen als früher | Gewollt: Jede angezeigte Frage trägt jetzt den Antwortstand. Für die Gesamtauswertung nur `complete`-Zeilen filtern. |
 | Detailfragen fehlen | Bei „Weißt du schon sicher, dass du alle Voraussetzungen erfüllst?“ wurde „Ja“ gewählt. Bedingung `details_needed` in `content/rules.yaml`. |
 
+## Selbsthilfe-Ergebnis und Zielgruppe (seit Build 7)
+| Problem | Lösung |
+|---|---|
+| Jemand aus der Zielgruppe sieht das Selbsthilfe-Ergebnis | Liste der Zielgruppen-Werte in `content/rules.yaml → conditions.tg_member` prüfen; jeder Wert der Zielgruppen-Frage außer `none` muss dort stehen. |
+| Workshop soll im Selbsthilfe-Ergebnis erscheinen | In `content/offers.yaml` beim Angebot `open_to_all: true` setzen, Server neu starten (Railway: neu deployen). |
+| Hinweis im Selbsthilfe-Ergebnis verweist auf Beratung/Mentoring | Dem Hinweis in `rules.yaml` ein `self_help_text` (de/en) geben. |
+| Eingabe nach Sprachwechsel weg | Entwürfe liegen in `state.drafts` (nur für die angezeigte Frage). Beim Wechsel zu einer anderen Frage werden sie bewusst verworfen. |
+
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 
 ## Datenbankschema

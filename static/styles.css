@@ -191,3 +191,9 @@ a { color: var(--c-brand); }
     content: " (" attr(href) ")"; font-size: 8.5pt; color: #444; word-break: break-all;
   }
 }
+
+/* Build 7: Hilfetext als Liste, Hinweise auf Ausstiegsseiten, Selbsthilfe-Kopf */
+.help-list { margin: 4px 0 12px; padding-left: 20px; }
+.help-list li { margin: 2px 0; }
+.ended-hints { margin: 16px 0; }
+.self-help .also { margin-top: 18px; }

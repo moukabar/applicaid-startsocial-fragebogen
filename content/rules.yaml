@@ -70,6 +70,18 @@ routing:
       en: "Your application is in – use the waiting time to prepare for a possible interview."
 
   # 5) Konkretes Stipendium im Blick → Mentoring
+  # Build 7: Frist unter 6 Wochen → Mentoring bleibt, aber Text erklärt das verkürzte Mentoring (Team-Feedback)
+  - id: mentoring_short
+    review: true   # Was ein verkürztes Mentoring leisten kann, mit dem Mentoring-Team abstimmen
+    when:
+      all:
+        - { q: knows_scholarship, in: [yes_specific] }
+        - { q: deadline, in: [lt6w] }
+    primary: mentoring
+    reason:
+      de: "Deine Frist ist knapp – ein Mentoring lohnt sich trotzdem. Eine Mentor:in, die genau dieses Stipendium bekommen hat, konzentriert sich mit dir in der verbleibenden Zeit auf das Wichtigste: dein Motivationsschreiben und deinen Lebenslauf. Melde dich am besten sofort an."
+      en: "Your deadline is close – mentoring is still worth it. A mentor who received exactly this scholarship will focus with you on what matters most in the time left: your motivation letter and CV. Sign up right away."
+
   - id: mentoring_early
     when:
       all:
@@ -146,13 +158,15 @@ endings:
       de: |
         Für deine Situation haben wir leider kein passendes Angebot: Unsere Beratung, unser Mentoring und unsere Workshops sind auf Schule, Ausbildung, Studium und Promotion ausgerichtet.
 
-        Allgemeine Informationen rund um Stipendien findest du in unserem Wissensspeicher.
+        Allgemeine Informationen rund um Stipendien findest du in unserem Wissensspeicher. Bist du dir unsicher, ob deine Situation nicht doch passt? Dann buche gern einen Beratungstermin.
       en: |
         Unfortunately we don't have a suitable offer for your situation: our consultations, mentoring and workshops focus on school, vocational training, university studies and PhDs.
 
-        You'll find general information about scholarships in our knowledge base (mostly in German).
+        You'll find general information about scholarships in our knowledge base (mostly in German). Not sure whether your situation might fit after all? Feel free to book a consultation.
+    # Build 7: zusätzlich Link zur Beratung (Team-Feedback: Kontaktmöglichkeit, aber kein E-Mail-Link)
     links:
       - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
+      - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
 
   - id: under_18
     track: true
@@ -171,34 +185,41 @@ endings:
     # Build 4: Button zur Beratung statt E-Mail (Team will E-Mails vermeiden)
     links:
       - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
+    # Build 7: passende Hinweise auf der Ausstiegsseite zeigen (nur die, deren Bedingung zutrifft)
+    hints: [school_programs, apprenticeship]
 
-  - id: not_target_group
-    track: false   # beruht auf der privaten Zielgruppen-Frage → es wird nichts gesendet
-    review: true   # Satzungs-Hinweis vom Team bestätigen lassen
-    when:
-      all:
-        - { q: target_group, answered: true }
-        - not:
-            any:
-              - { q: target_group, includes: first_gen }
-              - { q: target_group, includes: migration }
-              - { q: target_group, includes: bipoc }
-              - { q: target_group, includes: refugee }
-              - { q: target_group, includes: low_income }
-              - { q: target_group, includes: health }
-              - { q: target_group, includes: careleaver }
-    title: { de: "Danke für deine Offenheit", en: "Thanks for being open with us" }
-    text:
-      de: |
-        ApplicAid unterstützt laut Vereinssatzung Menschen, die auf ihrem Bildungsweg besondere Hürden erleben – zum Beispiel als Erste in der Familie an der Hochschule, mit Fluchterfahrung oder mit wenig Geld. Außerhalb dieser Zielgruppen können wir leider nicht beraten.
+# =============================================================================
+# SELBSTHILFE-ERGEBNIS (Build 7, ersetzt den Ausstieg "not_target_group")
+# Wer keine Satzungs-Zielgruppe angibt, beantwortet alle Fragen und bekommt alle Hinweise,
+# Factsheets und Links – aber keine persönlichen Angebote (außer offers.yaml → open_to_all: true).
+# PRIVAT: Die Bedingung nutzt die private Zielgruppen-Frage und steuert NUR die Anzeige.
+# Gesendet wird genau dasselbe wie bei allen anderen (Empfehlung wird ohne Zielgruppe berechnet).
+# =============================================================================
+self_help:
+  review: true   # Text vom Team bestätigen lassen (Satzung, Multiplikator-Hinweis)
+  when:
+    all:
+      - { q: target_group, answered: true }
+      - not: { ref: tg_member }   # Build 7: Liste der Satzungs-Zielgruppen siehe conditions.tg_member
+  title: { de: "Danke fürs Mitmachen!", en: "Thanks for taking part!" }
+  text:
+    de: |
+      Unten findest du Hinweise zu deiner Situation – dazu Factsheets und unseren Stipendienratgeber, die allen offenstehen.
 
-        Viele Informationen kannst du dir aber selbst erschließen: Unser Wissensspeicher ist frei zugänglich.
-      en: |
-        Under its statutes, ApplicAid supports people who face particular obstacles in their education – for example as the first in their family at university, with refugee experience or with little money. Unfortunately we can't advise outside these groups.
+      Unsere persönlichen Angebote wie Beratung und Mentoring richten sich laut Vereinssatzung an Menschen, die auf ihrem Bildungsweg besondere Hürden erleben – zum Beispiel als Erste in der Familie an der Hochschule, mit Fluchterfahrung oder mit wenig Geld.
 
-        You can still explore a lot on your own: our knowledge base is freely accessible (mostly in German).
-    links:
-      - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
+      **Kennst du jemanden, für den das passt?** Dann erzähl gern von ApplicAid – das hilft uns sehr.
+    en: |
+      Below you'll find pointers for your situation – plus factsheets and our scholarship guide, which are open to everyone.
+
+      Under our statutes, our personal offers such as consultations and mentoring are for people who face particular obstacles in their education – for example as the first in their family at university, with refugee experience or with little money.
+
+      **Do you know someone this could help?** Then please tell them about ApplicAid – it helps us a lot.
+  # Angebote mit open_to_all: true erscheinen hier unter dieser Überschrift
+  offers_title: { de: "Das steht dir offen", en: "Open to you" }
+  needs_help:
+    de: "Viele Antworten findest du in unserem Wissensspeicher – mit über 100 Factsheets."
+    en: "You'll find many answers in our knowledge base – with over 100 factsheets (mostly in German)."
 
 default:
   primary: beratung
@@ -209,6 +230,18 @@ default:
 
 # Wiederverwendbare Bedingungen (in Regeln mit {ref: <name>} nutzbar)
 conditions:
+  # Build 7: Satzungs-Zielgruppen (PRIVAT – nur in privaten Hinweisen und self_help verwenden)
+  tg_member:
+    any:
+      - { q: target_group, includes: first_gen }
+      - { q: target_group, includes: migration }
+      - { q: target_group, includes: bipoc }
+      - { q: target_group, includes: refugee }
+      - { q: target_group, includes: low_income }
+      - { q: target_group, includes: social_benefits }
+      - { q: target_group, includes: health }
+      - { q: target_group, includes: careleaver }
+      - { q: target_group, includes: other_hurdles }
   # Build 6: Detailfragen nur, wenn die Voraussetzungen nicht schon geprüft sind (requirements_known)
   details_needed:
     not: { q: requirements_known, in: ["yes"] }
@@ -240,6 +273,10 @@ hints:
     text:
       de: "Das Mentoring dauert etwa sechs Wochen – melde dich so schnell wie möglich an. Frag parallel sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf."
       en: "Mentoring takes about six weeks – sign up as soon as possible. In parallel, ask for reference letters right away: they need the longest lead time."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Frag sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf. Plane den Rest deiner Bewerbung rückwärts von der Frist aus."
+      en: "Ask for reference letters right away: they need the longest lead time. Plan the rest of your application backwards from the deadline."
     sources: [ratgeber]
     review: true   # Build 4: Mentoring-Dauer vom Mentoring-Team bestätigen
 
@@ -249,6 +286,10 @@ hints:
     text:
       de: "Die Begabtenförderungswerke fördern ein Zweitstudium grundsätzlich nicht; einzelne Ausnahmen orientieren sich an den BAföG-Regeln (z. B. Heinrich-Böll-Stiftung). **Das Deutschlandstipendium fördert dagegen auch ein Zweitstudium.** In der Beratung schauen wir, welche Wege dir offenstehen."
       en: "The 13 scholarship foundations generally don't fund a second degree; individual exceptions follow the BAföG rules (e.g. Heinrich-Böll-Stiftung). **The Deutschlandstipendium does fund second degrees.** In a consultation we'll look at the options open to you."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Die Begabtenförderungswerke fördern ein Zweitstudium grundsätzlich nicht; einzelne Ausnahmen orientieren sich an den BAföG-Regeln (z. B. Heinrich-Böll-Stiftung). **Das Deutschlandstipendium fördert dagegen auch ein Zweitstudium.**"
+      en: "The 13 scholarship foundations generally don't fund a second degree; individual exceptions follow the BAföG rules (e.g. Heinrich-Böll-Stiftung). **The Deutschlandstipendium does fund second degrees.**"
     links:
       - { label: { de: "Deutschlandstipendium", en: "Deutschlandstipendium" }, url: "https://www.deutschlandstipendium.de" }
     sources: [fachwechsel]
@@ -259,6 +300,10 @@ hints:
     text:
       de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- und Hans-Böckler-Stiftung in der Regel nicht mehr. Studienstiftung und Cusanuswerk machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen – das klären wir am besten in der Beratung."
       en: "After a change from the 4th semester or during the Master's, e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- and Hans-Böckler-Stiftung usually no longer fund you. Studienstiftung and Cusanuswerk make exceptions for an 'unavoidable reason' under § 7(3) BAföG. The Deutschlandstipendium and other foundations may still fit – best clarified in a consultation."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- und Hans-Böckler-Stiftung in der Regel nicht mehr. Studienstiftung und Cusanuswerk machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
+      en: "After a change from the 4th semester or during the Master's, e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- and Hans-Böckler-Stiftung usually no longer fund you. Studienstiftung and Cusanuswerk make exceptions for an 'unavoidable reason' under § 7(3) BAföG. The Deutschlandstipendium and other foundations may still fit."
     sources: [fachwechsel]
     review: true
 
@@ -311,6 +356,10 @@ hints:
     text:
       de: "Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, besprich das in der Beratung."
       en: "If you decide on a Master's straight after your Bachelor's, its semesters count towards your standard study time. That often puts you back in the window most foundations require (usually 2–5 semesters). If you're unsure, talk it through in a consultation."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, frag bei der Studienberatung deiner Hochschule nach."
+      en: "If you decide on a Master's straight after your Bachelor's, its semesters count towards your standard study time. That often puts you back in the window most foundations require (usually 2–5 semesters). If you're unsure, ask your university's student advisory service."
     sources: [master]
 
   - id: master_timing
@@ -369,13 +418,31 @@ hints:
     when:
       all:
         - { q: citizenship, in: [non_eu] }
-        - { not: { q: resident, in: ["yes"] } }
+        - { q: resident, in: ["no"] }   # Build 7: „unsicher“ bekommt eigenen Hinweis (resident_unsure)
     title: { de: "Internationale Studierende: meist erst ab dem Master", en: "International students: usually from the Master's on" }
     text:
       de: "Wer nicht als Bildungsinländer:in gilt, bewirbt sich über die sogenannte Ausländerförderung. Die meisten Begabtenförderungswerke fördern dann erst im Master – Ausnahmen für den Bachelor gibt es bei der Friedrich-Ebert- und der Hanns-Seidel-Stiftung. Wichtige Anlaufstelle ist außerdem der DAAD. Meist werden gute Deutschkenntnisse (oft B2) erwartet; bei englischsprachigen Studiengängen gibt es Ausnahmen."
       en: "If you don't count as a 'Bildungsinländer', you apply via the so-called 'Ausländerförderung'. Most foundations then only fund the Master's – exceptions for Bachelor's students exist at Friedrich-Ebert- and Hanns-Seidel-Stiftung. The DAAD is another key point of contact. Good German skills (often B2) are usually expected; exceptions exist for English-taught programmes."
     links:
       - { label: { de: "DAAD Stipendiendatenbank", en: "DAAD scholarship database" }, url: "https://www.daad.de/de/studieren-und-forschen-in-deutschland/stipendien-finden/" }
+    sources: [intl]
+
+  # Build 7: Aufenthaltsstatus unklar → Förderberechtigung klären statt Hinweis für internationale Studierende
+  - id: resident_unsure
+    private: true   # hängt von der privaten Frage "resident" ab → ID wird nie gesendet
+    review: true
+    when:
+      all:
+        - { q: citizenship, in: [non_eu] }
+        - { q: resident, in: [unsure] }
+    title: { de: "Kläre, ob du als Bildungsinländer:in giltst", en: "Find out whether you count as a 'Bildungsinländer'" }
+    text:
+      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. Kläre deinen Status am besten in der Beratung oder beim International Office deiner Hochschule."
+      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. Best clarify your status in a consultation or with your university's International Office."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. Kläre deinen Status am besten beim International Office deiner Hochschule."
+      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. Best clarify your status with your university's International Office."
     sources: [intl]
 
   - id: school_programs
@@ -431,6 +498,10 @@ hints:
     text:
       de: "Noten sind ein Kriterium unter vielen. Wer schwierige Umstände meistert, zeigt Leistung auch jenseits der Note – erkläre solche Hintergründe in Lebenslauf und Motivationsschreiben. In der Beratung finden wir Stipendien, bei denen andere Kriterien stärker zählen."
       en: "Grades are one criterion among many. If you're managing difficult circumstances, that shows achievement beyond grades – explain such background in your CV and motivation letter. In a consultation we'll find scholarships where other criteria count more."
+    # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
+    self_help_text:
+      de: "Noten sind ein Kriterium unter vielen. Wer schwierige Umstände meistert, zeigt Leistung auch jenseits der Note – erkläre solche Hintergründe in Lebenslauf und Motivationsschreiben."
+      en: "Grades are one criterion among many. If you're managing difficult circumstances, that shows achievement beyond grades – explain such background in your CV and motivation letter."
     sources: [ratgeber, stipendienwuerdig]
 
   - id: engagement_broad
@@ -460,15 +531,7 @@ hints:
 
   - id: tg_any
     private: true
-    when:
-      any:
-        - { q: target_group, includes: first_gen }
-        - { q: target_group, includes: migration }
-        - { q: target_group, includes: bipoc }
-        - { q: target_group, includes: refugee }
-        - { q: target_group, includes: low_income }
-        - { q: target_group, includes: health }
-        - { q: target_group, includes: careleaver }
+    when: { ref: tg_member }   # Build 7: eine Liste für Hinweis und Selbsthilfe-Ergebnis
     # Build 5: Titel muss eingeklappt verständlich sein (Team-Feedback) + Satz, wofür es ApplicAid gibt
     title: { de: "ApplicAid ist für dich da", en: "ApplicAid is here for you" }
     text:
@@ -517,11 +580,3 @@ hints:
       en: "Your residence status determines which funding is open to you: with recognised protection status (asylum, refugee status, subsidiary protection) you usually count as a 'Bildungsinländer'. There are also dedicated programmes – see the factsheet 'Scholarships for Refugees' in the knowledge base."
     sources: [refugees]
 
-  - id: tg_parent
-    private: true
-    when: { q: target_group, includes: parent }
-    title: { de: "Studieren mit Kind", en: "Studying with a child" }
-    text:
-      de: "Kind und Stipendium schließen sich nicht aus: Die Begabtenförderungswerke zahlen zusätzliche Zuschläge und können die Förderdauer verlängern. Die Zuschläge musst du meist aktiv beantragen. Kleinere Stipendien gibt es oft über das Studierendenwerk oder das Gleichstellungsbüro deiner Hochschule."
-      en: "A child and a scholarship aren't mutually exclusive: the foundations pay additional allowances and can extend the funding period. You usually need to apply for the allowances. Smaller grants are often available via student services or your university's equal opportunities office."
-    sources: [kind]

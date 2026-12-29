@@ -115,6 +115,21 @@ export function matchHints(rules, answers) {
   return (rules.hints || []).filter((h) => evalCond(h.when, answers, named));
 }
 
+/**
+ * Build 7: Selbsthilfe-Ergebnis? (keine Satzungs-Zielgruppe angegeben)
+ * PRIVAT: Ergebnis nur für die Anzeige verwenden – nie senden.
+ */
+export function isSelfHelp(rules, answers) {
+  if (!rules.self_help) return false;
+  return evalCond(rules.self_help.when, answers, rules.conditions || {});
+}
+
+/** Build 7: Hinweise für eine Ausstiegsseite – nur die gelisteten, deren Bedingung zutrifft, in Listen-Reihenfolge. */
+export function endingHints(rules, ending, answers) {
+  const matched = new Map(matchHints(rules, answers).map((h) => [h.id, h]));
+  return (ending.hints || []).map((id) => matched.get(id)).filter(Boolean);
+}
+
 /** Zahl → Gruppe (z. B. Alter 27 → "25-29"). */
 export function bucket(question, value) {
   if (typeof value !== "number") return null;
