@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import {
   evalCond, resolve, nextQuestion, route, matchHints, trackedAnswers, publicHintIds, remainingSemesters, bucket,
-  checkEnding, toggleMulti, questionTitle, calculatorShowsMaster, isSelfHelp, endingHints,
+  checkEnding, toggleMulti, questionTitle, calculatorShowsMaster, isSelfHelp, endingHints, visibleOptions, limitedMode,
 } from "../static/engine.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -48,11 +48,16 @@ test("Frist < 6 Wochen → Hinweis Frist", () => {
   assert.ok(run({ ...base, deadline: "lt6w" }).hints.includes("deadline_soon"));
 });
 
-test("Auswahlgespräch → Auswahlverfahren-Workshop (+ Mentoring wenn Stipendium bekannt)", () => {
-  let r = run({ ...base, stage: "interview" }).rec;
-  assert.deepEqual([r.primary, r.secondary], ["workshop_selection", "mentoring"]);
-  r = run({ ...base, knows_scholarship: "some_ideas", stage: "interview" }).rec;
-  assert.deepEqual([r.primary, r.secondary], ["workshop_selection", "beratung"]);
+// Build 8: Auswahlgespräch/abgeschickt gibt es nur mit konkretem Stipendium (Fall 2/9 unmöglich)
+test("Auswahlgespräch → Mentoring + Auswahlverfahren-Workshop; ohne konkretes Stipendium nicht wählbar", () => {
+  const r = run({ ...base, stage: "interview" }).rec;
+  assert.deepEqual([r.rule, r.primary, r.secondary], ["interview_known", "mentoring", "workshop_selection"]);
+  const s = run({ ...base, stage: "submitted" }).rec;
+  assert.deepEqual([s.rule, s.primary, s.secondary], ["submitted", "mentoring", "workshop_selection"]);
+  // alte Antwort aus „konkretes Stipendium“ bleibt nach Wechsel auf „ein paar Ideen“ nicht hängen
+  const x = run({ ...base, knows_scholarship: "some_ideas", stage: "interview" });
+  assert.equal(x.clean.stage, undefined);
+  assert.equal(x.rec.rule, "find_scholarship");
 });
 
 test("Absage → Beratung + Hinweis", () => {
@@ -61,24 +66,36 @@ test("Absage → Beratung + Hinweis", () => {
   assert.ok(hints.includes("rejected"));
 });
 
-test("Zweitstudium ist Sonderfall → Beratung (+ Mentoring), kein Deutschlandstipendium-Tipp doppelt", () => {
+test("Zweitstudium → Sonderfall „Gespräch“: Beratung + Wissensspeicher, Vorbereitungsliste, kein Mentoring", () => {
   const { rec, hints } = run({ ...base, prior_degree: "second" });
-  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["special_case_known", "beratung", "mentoring"]);
+  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["special_case_talk", "beratung", "wissensspeicher"]);
+  assert.deepEqual(rec.prep, ["fachwechsel"]);
+  assert.deepEqual(rec.prepHints, ["second_degree", "subject_change_late", "final_phase"]);
+  assert.equal(rec.fallbackBeratung, false);
   assert.ok(hints.includes("second_degree"));
   assert.ok(!hints.includes("deutschlandstipendium"));
 });
 
-test("Sonderfälle: später Fachwechsel, Promotion, Ausland, Alter 35+, Teilzeit, Nicht-EU, Abschlussphase", () => {
-  const cases = [
-    { subject_change: "late" }, { subject_change: "in_master" }, { goal: "abroad" }, { goal: "phd" },
-    { age: 35 }, { study_mode: "part_time" }, { study_mode: "extra_occupational" },
-    { citizenship: "non_eu", resident: "yes" }, { citizenship: "non_eu", resident: "no" }, { remaining_semesters: 1 },
-  ];
-  for (const c of cases) {
-    const { rec } = run({ ...base, knows_scholarship: "no", ...c });
-    assert.equal(rec.rule, "special_case", JSON.stringify(c));
-    assert.equal(rec.primary, "beratung");
+// Build 8: Sonderfälle aufgeteilt – „Gespräch“ (Beratung) und „eigene Recherche“ (Wissensspeicher + kleine Zeile)
+test("Sonderfälle: Gespräch (Zweitstudium, später Fachwechsel, Abschlussphase) vs. eigene Recherche", () => {
+  const talk = [{ prior_degree: "second" }, { subject_change: "late" }, { subject_change: "in_master" }, { remaining_semesters: 1 }];
+  const research = [{ goal: "abroad" }, { goal: "phd" }, { phase: "phd" }, { age: 35 }, { study_mode: "part_time" },
+    { study_mode: "extra_occupational" }, { citizenship: "non_eu", resident: "yes" }, { citizenship: "non_eu", resident: "no" }];
+  for (const known of ["no", "some_ideas", "yes_specific"]) {
+    for (const c of talk) {
+      const { rec } = run({ ...base, knows_scholarship: known, ...c });
+      assert.equal(rec.rule, "special_case_talk", JSON.stringify({ known, ...c }));
+      assert.equal(rec.primary, "beratung");
+    }
+    for (const c of research) {
+      const { rec } = run({ ...base, knows_scholarship: known, ...c });
+      assert.equal(rec.rule, "special_case_research", JSON.stringify({ known, ...c }));
+      assert.deepEqual([rec.primary, rec.secondary, rec.fallbackBeratung], ["wissensspeicher", null, true]);
+      assert.ok(rec.prepHints.includes("non_eu_international") && rec.prepHints.includes("phd"));
+    }
   }
+  // „Gespräch“ geht vor „Recherche“
+  assert.equal(run({ ...base, prior_degree: "second", age: 40 }).rec.rule, "special_case_talk");
 });
 
 test("Alter 34 ist kein Sonderfall, bekommt aber den Ü30-Hinweis", () => {
@@ -87,17 +104,22 @@ test("Alter 34 ist kein Sonderfall, bekommt aber den Ü30-Hinweis", () => {
   assert.ok(hints.includes("age_30_plus"));
 });
 
-test("Schule ohne Plan → Grundlagen-Workshop + Schülerstipendien-Hinweis", () => {
-  const { rec, hints, clean } = run({ phase: "school", goal: "study_de", knows_scholarship: "no", age: 17, citizenship: "de", grades: "good", engagement: "no" });
-  assert.deepEqual([rec.rule, rec.primary, rec.secondary], ["early_school", "workshop_basics", "beratung"]);
+test("Schule ohne Plan → Grundlagen-Workshop + Wissensspeicher + kleine Beratungs-Zeile", () => {
+  const { rec, hints, clean } = run({ phase: "school", goal: "study_de", knows_scholarship: "no", age: 18, citizenship: "de", grades: "good", engagement: "no" });
+  assert.deepEqual([rec.rule, rec.primary, rec.secondary, rec.fallbackBeratung], ["early_school", "workshop_basics", "wissensspeicher", true]);
   assert.ok(hints.includes("school_programs") && hints.includes("engagement_broad"));
   assert.ok(!("remaining_semesters" in clean));
 });
 
-test("Bei null starten → Workshop 101; Ziel klar, Stipendium offen → Beratung", () => {
-  assert.equal(run({ ...base, knows_scholarship: "no", goal: "unsure" }).rec.rule, "start_from_scratch");
+test("Bei null starten → Workshop 101; ein paar Ideen → Beratung + Wissensspeicher; Auffangregel", () => {
+  const z = run({ ...base, knows_scholarship: "no", goal: "unsure" }).rec;
+  assert.deepEqual([z.rule, z.primary, z.secondary, z.fallbackBeratung], ["start_from_scratch", "workshop_basics", "wissensspeicher", true]);
+  const n = run({ ...base, knows_scholarship: "no" }).rec;
+  assert.deepEqual([n.rule, n.primary, n.secondary, n.fallbackBeratung], ["no_scholarship_yet", "workshop_basics", "wissensspeicher", true]);
   const r = run({ ...base, knows_scholarship: "some_ideas", stage: "not_started" }).rec;
-  assert.deepEqual([r.rule, r.primary, r.secondary], ["find_scholarship", "beratung", "workshop_basics"]);
+  assert.deepEqual([r.rule, r.primary, r.secondary, r.fallbackBeratung], ["find_scholarship", "beratung", "wissensspeicher", false]);
+  const d = route(rules, {});
+  assert.deepEqual([d.rule, d.primary, d.secondary, d.fallbackBeratung], ["default", "workshop_basics", "wissensspeicher", true]);
 });
 
 test("Private Angaben: nur private Hinweise, nie im Tracking", () => {
@@ -201,14 +223,13 @@ test("Zufallsdurchläufe: jede Antwortkombination führt zu gültiger Empfehlung
 });
 
 // ---------------------------------------------------------------- Build 4
-test("Ausstieg: „Etwas anderes“ und unter 18 (öffentlich gezählt)", () => {
+test("Ausstieg nur noch bei „Etwas anderes“ (öffentlich gezählt); unter 18 läuft weiter", () => {
   const e1 = checkEnding(rules, { phase: "other" });
   assert.equal(e1.id, "other_phase");
   assert.equal(e1.track, true);
-  const e2 = checkEnding(rules, { phase: "bachelor", age: 17 });
-  assert.equal(e2.id, "under_18");
+  assert.equal(checkEnding(rules, { phase: "bachelor", age: 17 }), null, "Build 8: kein Ausstieg unter 18");
   assert.equal(checkEnding(rules, { phase: "bachelor", age: 18 }), null);
-  assert.equal(checkEnding(rules, { phase: "bachelor" }), null, "vor der Altersfrage kein Ausstieg");
+  assert.deepEqual(rules.endings.map((e) => e.id), ["other_phase"]);
 });
 
 // Build 7: kein Ausstieg mehr ohne Satzungs-Zielgruppe, sondern Selbsthilfe-Ergebnis; Logging identisch (L1)
@@ -324,8 +345,9 @@ test("Voraussetzungen überspringen", () => {
     assert.ok(vv.includes("citizenship") && vv.includes("grades"), v);
     assert.ok(!run({ ...known, requirements_known: v }).hints.includes("requirements_skipped"));
   }
-  // Sonderfall (Nicht-EU) führt ohne Überspringen zur Beratung, mit Überspringen nicht mehr
-  assert.equal(run({ ...known, requirements_known: "unsure" }).rec.primary, "beratung");
+  // Build 8: Sonderfall (Nicht-EU) → eigene Recherche; mit Überspringen bleibt es beim Mentoring
+  assert.equal(run({ ...known, requirements_known: "unsure" }).rec.rule, "special_case_research");
+  assert.equal(r.rec.rule, "mentoring");
   assert.equal(trackedAnswers(questions, r.clean).requirements_known, "yes");
 });
 
@@ -335,10 +357,14 @@ test("Frist unter 6 Wochen: Mentoring mit eigenem Text (verkürztes Mentoring)",
   const r = run(known);
   assert.equal(r.rec.rule, "mentoring_short");
   assert.equal(r.rec.primary, "mentoring");
+  assert.equal(r.rec.secondary, "beratung"); // Build 8: Zusatzangebot Beratung
   assert.match(r.rec.reason.de, /knapp/);
+  assert.match(r.rec.reason.de, /nicht garantieren/);
+  assert.match(r.rec.reason.en, /can't guarantee/);
+  assert.match(rules.hints.find((h) => h.id === "deadline_soon").text.de, /Garantie|garantieren/);
   assert.equal(run({ ...known, deadline: "6w_6m" }).rec.rule, "mentoring");
-  // Sonderfall geht weiterhin vor (Beratung)
-  assert.equal(run({ ...known, requirements_known: "unsure", citizenship: "non_eu", resident: "no" }).rec.primary, "beratung");
+  // Sonderfall geht weiterhin vor (Build 8: eigene Recherche, kein Mentoring)
+  assert.equal(run({ ...known, requirements_known: "unsure", citizenship: "non_eu", resident: "no" }).rec.rule, "special_case_research");
 });
 
 test("Aufenthaltsstatus: „unsicher“ eigener Hinweis, „nein“ Hinweis für internationale Studierende", () => {
@@ -352,11 +378,28 @@ test("Aufenthaltsstatus: „unsicher“ eigener Hinweis, „nein“ Hinweis für
   assert.equal(q.help_list.length, 3);
 });
 
-test("Ausstieg unter 18 zeigt passende Hinweise (Schule bzw. Ausbildung)", () => {
-  const e = rules.endings.find((x) => x.id === "under_18");
-  assert.deepEqual(endingHints(rules, e, { phase: "school", age: 16 }).map((x) => x.id), ["school_programs"]);
-  assert.deepEqual(endingHints(rules, e, { phase: "apprenticeship", age: 17 }).map((x) => x.id), ["apprenticeship"]);
-  assert.deepEqual(endingHints(rules, e, { phase: "bachelor", age: 17 }), []);
+// Build 8: unter 18 → alle Fragen, eigenes Ergebnis ohne Live-Angebote; geloggt wird normal
+test("Unter 18: eigenes Ergebnis, nur Wissensspeicher, geht vor Selbsthilfe", () => {
+  const u = { ...base, phase: "school", goal: "study_de", knows_scholarship: "no", age: 16, target_group: ["first_gen"] };
+  const m = limitedMode(rules, resolve(questions, u, named).answers);
+  assert.equal(m.id, "under_18");
+  const offers = content.offers.offers;
+  assert.deepEqual(Object.keys(offers).filter((id) => m.allows(offers[id])), ["wissensspeicher"]);
+  // U18 geht vor Selbsthilfe
+  assert.equal(limitedMode(rules, { ...u, target_group: ["none"] }).id, "under_18");
+  // Selbsthilfe ab 18: nur Angebote für alle
+  const sh = limitedMode(rules, { ...u, age: 18, target_group: ["none"] });
+  assert.equal(sh.id, "self_help");
+  assert.ok(sh.allows(offers.wissensspeicher) && !sh.allows(offers.beratung) && !sh.allows(offers.mentoring));
+  assert.equal(limitedMode(rules, { ...u, age: 18 }), null);
+  // alle Fragen bleiben sichtbar; Hinweise wie für alle (Schule/Ausbildung)
+  const vis = (a) => resolve(questions, a, named).visible.map((q) => q.id);
+  assert.deepEqual(vis(u), vis({ ...u, age: 18 }));
+  assert.ok(run(u).hints.includes("school_programs"));
+  assert.ok(run({ ...u, phase: "apprenticeship", goal: "school_apprentice" }).hints.includes("apprenticeship"));
+  // Text erklärt die Altersgrenze (Live-Angebote erst ab 18)
+  assert.match(rules.under_18_result.text.de, /ab 18/);
+  assert.match(rules.under_18_result.text.en, /18/);
 });
 
 test("Selbsthilfe-Fassungen von Hinweisen verweisen nicht auf persönliche Angebote", () => {
@@ -371,5 +414,76 @@ test("Selbsthilfe-Fassungen von Hinweisen verweisen nicht auf persönliche Angeb
   // Jeder öffentliche Hinweis, der sonst auf Beratung/Mentoring verweist, hat eine Selbsthilfe-Fassung
   for (const h of rules.hints.filter((x) => !x.id.startsWith("tg_"))) {
     if (/Beratung|Mentoring/.test(h.text.de)) assert.ok(h.self_help_text, h.id);
+  }
+});
+
+
+// ---------------------------------------------------------------- Build 8
+test("Optionen mit Sichtbarkeitsbedingung: „Abgeschickt“/„Auswahlgespräch“ nur bei konkretem Stipendium", () => {
+  const stage = questions.find((q) => q.id === "stage");
+  const vals = (a) => visibleOptions(stage, a, named).map((o) => o.value);
+  assert.ok(vals({ knows_scholarship: "yes_specific" }).includes("submitted"));
+  assert.ok(vals({ knows_scholarship: "yes_specific" }).includes("interview"));
+  for (const k of ["some_ideas", "no"]) {
+    assert.ok(!vals({ knows_scholarship: k }).includes("submitted"), k);
+    assert.ok(!vals({ knows_scholarship: k }).includes("interview"), k);
+    assert.ok(vals({ knows_scholarship: k }).includes("rejected"), k);
+  }
+  // Fragen ohne show_if an Optionen: alle Optionen
+  const phase = questions.find((q) => q.id === "phase");
+  assert.equal(visibleOptions(phase, {}, named).length, phase.options.length);
+});
+
+test("Mentoring-Texte versprechen nicht immer dasselbe Stipendium („oft“)", () => {
+  for (const r of rules.routing.filter((x) => x.primary === "mentoring" && x.id !== "mentoring_short")) {
+    assert.match(r.reason.de, /oft genau dieses Stipendium/, r.id);
+    assert.match(r.reason.en, /often someone who received exactly this scholarship/, r.id);
+  }
+  assert.match(content.offers.offers.mentoring.summary.de, /oft/);
+});
+
+test("Kleine Beratungs-Zeile nie zusätzlich zur Beratung als Karte; Wissensspeicher ist für alle offen", () => {
+  for (const r of [...rules.routing, { ...rules.default, id: "default" }]) {
+    if (r.fallback_beratung) assert.ok(![r.primary, r.secondary].includes("beratung"), r.id);
+  }
+  const w = content.offers.offers.wissensspeicher;
+  assert.equal(w.open_to_all, true);
+  assert.equal(w.live, false);
+});
+
+test("Zufallsdurchläufe: nie „Abgeschickt“/„Auswahlgespräch“ ohne konkretes Stipendium", () => {
+  let seed = 7;
+  const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  for (let i = 0; i < 5000; i++) {
+    const answers = {};
+    let q = nextQuestion(questions, answers, null, named);
+    let guard = 0;
+    while (q && guard++ < 50) {
+      const opts = visibleOptions(q, resolve(questions, answers, named).answers, named);
+      if (q.type === "single") answers[q.id] = String(opts[rnd(opts.length)].value);
+      else if (q.type === "multi") answers[q.id] = [opts[rnd(opts.length)].value];
+      else answers[q.id] = q.min + rnd(q.max - q.min + 1);
+      if (checkEnding(rules, resolve(questions, answers, named).answers)) break;
+      q = nextQuestion(questions, answers, q.id, named);
+    }
+    const clean = resolve(questions, answers, named).answers;
+    if (["submitted", "interview"].includes(clean.stage)) assert.equal(clean.knows_scholarship, "yes_specific");
+  }
+});
+
+test("Vorbereitungsliste: jeder Sonderfall-Auslöser hat einen passenden Hinweis mit Quelle", () => {
+  const byId = Object.fromEntries(rules.routing.map((r) => [r.id, r]));
+  const cases = [
+    ["special_case_talk", { prior_degree: "second" }], ["special_case_talk", { subject_change: "late" }],
+    ["special_case_talk", { remaining_semesters: 1 }],
+    ["special_case_research", { citizenship: "non_eu", resident: "no" }], ["special_case_research", { citizenship: "non_eu", resident: "unsure" }],
+    ["special_case_research", { age: 36 }], ["special_case_research", { study_mode: "part_time" }],
+    ["special_case_research", { goal: "phd" }], ["special_case_research", { goal: "abroad" }],
+  ];
+  for (const [rule, c] of cases) {
+    const { rec, hints } = run({ ...base, knows_scholarship: "no", ...c });
+    assert.equal(rec.rule, rule, JSON.stringify(c));
+    const prepHints = rules.hints.filter((h) => hints.includes(h.id) && byId[rule].prep_hints.includes(h.id));
+    assert.ok(prepHints.some((h) => (h.sources || []).length), `keine Vorbereitungsquelle für ${JSON.stringify(c)}`);
   }
 });

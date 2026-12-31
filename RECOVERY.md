@@ -53,6 +53,11 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | CSV hat viel mehr Zeilen als früher | Gewollt: Jede angezeigte Frage trägt jetzt den Antwortstand. Für die Gesamtauswertung nur `complete`-Zeilen filtern. |
 | Detailfragen fehlen | Bei „Weißt du schon sicher, dass du alle Voraussetzungen erfüllst?“ wurde „Ja“ gewählt. Bedingung `details_needed` in `content/rules.yaml`. |
 
+## Alte Version nach Deploy (seit Build 7.1 behoben)
+| Problem | Lösung |
+|---|---|
+| Nach einem Deploy ist noch der alte Stand zu sehen | Seit Build 7.1 prüft der Browser Seite und Skripte bei jedem Aufruf (`Cache-Control: no-cache`). Falls trotzdem: privates Fenster bzw. Cmd+Shift+R und in Railway prüfen, ob der neueste Deploy aktiv ist. |
+
 ## Selbsthilfe-Ergebnis und Zielgruppe (seit Build 7)
 | Problem | Lösung |
 |---|---|
@@ -60,6 +65,15 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | Workshop soll im Selbsthilfe-Ergebnis erscheinen | In `content/offers.yaml` beim Angebot `open_to_all: true` setzen, Server neu starten (Railway: neu deployen). |
 | Hinweis im Selbsthilfe-Ergebnis verweist auf Beratung/Mentoring | Dem Hinweis in `rules.yaml` ein `self_help_text` (de/en) geben. |
 | Eingabe nach Sprachwechsel weg | Entwürfe liegen in `state.drafts` (nur für die angezeigte Frage). Beim Wechsel zu einer anderen Frage werden sie bewusst verworfen. |
+
+## Empfehlungen, Unter-18-Ergebnis, Optionen (seit Build 8)
+| Problem | Lösung |
+|---|---|
+| Unter 18 sieht ein Live-Angebot (Beratung, Mentoring, Workshop) | Das Angebot hat in `content/offers.yaml` `live: false`; nur Angebote mit `live: false` erscheinen im Unter-18-Ergebnis. Bei Live-Angeboten das Feld entfernen. |
+| Kleine Zeile „Bleiben danach Fragen offen?“ fehlt oder ist zu viel | An der Regel in `rules.yaml` `fallback_beratung: true` setzen bzw. entfernen. Nicht zusammen mit Beratung als Karte (die Inhaltsprüfung meldet das). |
+| Vorbereitungsliste leer oder mit unpassenden Factsheets | `prep_factsheets` (feste Kennungen) und `prep_hints` (Hinweis-IDs, deren Quellen übernommen werden) an der Regel prüfen. Es erscheinen nur Factsheets mit `url`. |
+| Antwortoption fehlt unerwartet | Option hat ein `show_if` in `questions.yaml` (z. B. „Abgeschickt“/„Auswahlgespräch“ nur mit konkretem Stipendium). |
+| CSV zeigt kein `ended under_18` mehr | Gewollt: Unter 18 ist seit Build 8 ein normales Ergebnis (`complete`). Auswertung über die Altersgruppe `u18` in `a_age`. |
 
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 

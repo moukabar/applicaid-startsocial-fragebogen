@@ -169,6 +169,23 @@ def _check_sources(item: dict[str, Any], where: str, known: set[str], errors: li
             errors.append(f"{where}.sources: unbekanntes Factsheet '{s}' – in content/factsheets.yaml ergänzen")
 
 
+def _check_rule_extras(r: dict, where: str, factsheet_ids: set[str], errors: list[str]) -> None:
+    """Build 8: kleine Beratungs-Zeile und Vorbereitungsliste an Empfehlungsregeln."""
+    for key in ("fallback_beratung",):
+        if key in r and not isinstance(r[key], bool):
+            errors.append(f"{where}.{key}: muss true oder false sein")
+    if r.get("fallback_beratung") and "beratung" in (r.get("primary"), r.get("secondary")):
+        errors.append(f"{where}.fallback_beratung: Beratung ist schon Haupt- oder Zusatzangebot")
+    prep = r.get("prep_factsheets")
+    if prep is not None:
+        if not isinstance(prep, list):
+            errors.append(f"{where}.prep_factsheets: braucht eine Liste")
+        else:
+            for fid in prep:
+                if fid not in factsheet_ids:
+                    errors.append(f"{where}.prep_factsheets: unbekanntes Factsheet '{fid}'")
+
+
 def validate(content_dir: Path = CONTENT_DIR) -> Content:
     qdata = _load_yaml("questions.yaml", content_dir)
     offers = _load_yaml("offers.yaml", content_dir)
@@ -259,6 +276,13 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             else:
                 for li, item in enumerate(q["help_list"]):
                     _check_i18n(item, f"questions.{q['id']}.help_list[{li}]", errors)
+        # Build 8: Optionen mit Sichtbarkeitsbedingung – nur frühere Fragen
+        for o in q.get("options") or []:
+            if "show_if" in o:
+                ow = f"questions.{q['id']}.option {o.get('value')}.show_if"
+                before = {x["id"] for x in questions[:idx]}
+                for ref in _walk_condition(o["show_if"], ow, qmap, named, errors) - before:
+                    errors.append(f"{ow}: verweist auf spätere Frage '{ref}'")
         # Build 5: Titel-Varianten und Master-Feld der Rechenhilfe – nur frühere Fragen
         earlier = {x["id"] for x in questions[:idx]}
         variants = q.get("title_variants")
@@ -308,10 +332,14 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
         if r.get("primary") and r.get("primary") == r.get("secondary"):
             errors.append(f"{where}: primary und secondary sind gleich")
         _check_i18n(r.get("reason"), f"{where}.reason", errors)
+        _check_rule_extras(r, where, set(fs_map), errors)
     default = rules.get("default") or {}
     if default.get("primary") not in offer_ids:
         errors.append("rules.default.primary: unbekanntes Angebot")
+    if default.get("secondary") and default["secondary"] not in offer_ids:
+        errors.append("rules.default.secondary: unbekanntes Angebot")
     _check_i18n(default.get("reason"), "rules.default.reason", errors)
+    _check_rule_extras(default, "rules.default", set(fs_map), errors)
     rule_ids.add("default")
 
     public_hints: set[str] = set()
@@ -336,6 +364,18 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
         for link in h.get("links", []):
             if not str(link.get("url", "")).startswith("https://"):
                 errors.append(f"{where}: Link muss mit https:// beginnen")
+
+    # Build 8: Sonderfall-Hinweise, deren Quellen in die Vorbereitungsliste kommen
+    for r in [*(rules.get("routing") or []), {**(rules.get("default") or {}), "id": "default"}]:
+        ph = r.get("prep_hints")
+        if ph is None:
+            continue
+        if not isinstance(ph, list):
+            errors.append(f"rules.routing.{r.get('id')}.prep_hints: braucht eine Liste")
+            continue
+        for hid in ph:
+            if hid not in hint_ids:
+                errors.append(f"rules.routing.{r.get('id')}.prep_hints: unbekannter Hinweis '{hid}'")
 
     # Build 4: Ausstiege prüfen
     public_endings: set[str] = set()
@@ -365,22 +405,25 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             if hid not in hint_ids:
                 errors.append(f"{where}.hints: unbekannter Hinweis '{hid}'")
 
-    # Build 7: Selbsthilfe-Ergebnis (privat, steuert nur die Anzeige – wird nie gesendet)
-    sh = rules.get("self_help")
-    if sh is not None:
-        where = "rules.self_help"
+    # Build 7/8: Selbsthilfe-Ergebnis (privat) und Unter-18-Ergebnis – steuern nur die Anzeige
+    for block_key in ("self_help", "under_18_result"):
+        sh = rules.get(block_key)
+        if sh is None:
+            continue
+        where = f"rules.{block_key}"
         if not isinstance(sh, dict) or "when" not in sh:
             errors.append(f"{where}: braucht 'when', 'title' und 'text'")
-        else:
-            _walk_condition(sh.get("when"), f"{where}.when", qmap, named, errors)
-            _check_i18n(sh.get("title"), f"{where}.title", errors)
-            _check_i18n(sh.get("text"), f"{where}.text", errors)
-            for key in ("offers_title", "needs_help"):
-                if key in sh:
-                    _check_i18n(sh.get(key), f"{where}.{key}", errors)
+            continue
+        _walk_condition(sh.get("when"), f"{where}.when", qmap, named, errors)
+        _check_i18n(sh.get("title"), f"{where}.title", errors)
+        _check_i18n(sh.get("text"), f"{where}.text", errors)
+        for key in ("offers_title", "needs_help"):
+            if key in sh:
+                _check_i18n(sh.get(key), f"{where}.{key}", errors)
     for oid, off in (offers.get("offers") or {}).items():
-        if "open_to_all" in off and not isinstance(off["open_to_all"], bool):
-            errors.append(f"offers.{oid}.open_to_all: muss true oder false sein")
+        for key in ("open_to_all", "live"):  # Build 8: live
+            if key in off and not isinstance(off[key], bool):
+                errors.append(f"offers.{oid}.{key}: muss true oder false sein")
 
     # Build 4: optionales Logo (Pfad unter /static/, Datei muss existieren)
     # Build 4: Kontaktadresse ist optional (leer = Zeile ausgeblendet), wenn gesetzt muss sie plausibel sein

@@ -232,10 +232,13 @@ questions:
         label: { de: "Noch nicht angefangen", en: "Not started yet" }
       - value: preparing
         label: { de: "Ich bereite die Unterlagen vor (Motivationsschreiben, Lebenslauf …)", en: "I'm preparing the documents (motivation letter, CV …)" }
+      # Build 8: nur mit konkretem Stipendium wählbar (Robert: „Fall 2 und 9 unmöglich machen“)
       - value: submitted
         label: { de: "Abgeschickt – ich warte auf eine Antwort", en: "Submitted – I'm waiting for an answer" }
+        show_if: { q: knows_scholarship, in: [yes_specific] }
       - value: interview
         label: { de: "Ich bin zum Auswahlgespräch oder Auswahltag eingeladen", en: "I've been invited to an interview or selection day" }
+        show_if: { q: knows_scholarship, in: [yes_specific] }
       - value: rejected
         label: { de: "Ich habe eine Absage bekommen", en: "I've been rejected" }
 
@@ -429,21 +432,15 @@ questions:
       title: { de: "Warum fragen wir das?", en: "Why do we ask?" }
       text:
         de: |
-          Für Fachwechsel haben die Förderwerke unterschiedliche Grenzen. Häufig gilt:
-          - Wechsel nach mehr als **zwei Semestern**: z. B. Stiftung der deutschen Wirtschaft fördert nicht mehr
-          - Wechsel nach dem **dritten Semester**: z. B. Friedrich-Ebert- und Friedrich-Naumann-Stiftung fördern nicht mehr
-          - Wechsel ab dem **4. Semester oder im Master**: z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg-Stiftung fördern nicht mehr
+          Viele Förderwerke setzen Grenzen für einen Fachwechsel – häufig nach **zwei, drei oder vier Semestern**, und ein Wechsel im Master ist oft ausgeschlossen. Die genauen Regeln unterscheiden sich und können sich ändern: Prüfe sie bei deinem Wunsch-Förderwerk.
 
-          Ausnahmen gibt es teilweise bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Gezählt werden die Semester, bevor du gewechselt hast.
+          Ausnahmen gibt es teilweise bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Gezählt werden die Semester, bevor du gewechselt hast. Und: Auch nach einem späten Wechsel gibt es Optionen, zum Beispiel das **Deutschlandstipendium**.
         en: |
-          The foundations set different limits for changing subjects. Typically:
-          - change after more than **two semesters**: e.g. Stiftung der deutschen Wirtschaft no longer funds you
-          - change after the **third semester**: e.g. Friedrich-Ebert- and Friedrich-Naumann-Stiftung no longer fund you
-          - change from the **4th semester or during the Master's**: e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg-Stiftung no longer fund you
+          Many foundations set limits for changing subjects – often after **two, three or four semesters**, and a change during the Master's is often excluded. The exact rules differ and can change: check them with your preferred foundation.
 
-          Some make exceptions for an 'unavoidable reason' (§ 7(3) BAföG). What counts is how many semesters you had studied before changing.
-      sources: [fachwechsel]
-      review: true
+          Some make exceptions for an 'unavoidable reason' (§ 7(3) BAföG). What counts is how many semesters you had studied before changing. And: even after a late change there are options, for example the **Deutschlandstipendium**.
+      sources: [fachwechsel, deutschlandstipendium]
+      review: true   # Build 8: ohne konkrete Förderwerke (Regeln ändern sich), mit Deutschlandstipendium
     options:
       - value: "no"
         label: { de: "Nein", en: "No" }

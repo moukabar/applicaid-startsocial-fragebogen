@@ -7,7 +7,7 @@
 import {
   isAnswered, resolve, nextQuestion, route, matchHints, trackedAnswers,
   publicHintIds, remainingSemesters, t, checkEnding, toggleMulti,
-  questionTitle, calculatorShowsMaster, isSelfHelp, endingHints,
+  questionTitle, calculatorShowsMaster, isSelfHelp, endingHints, visibleOptions, limitedMode,
 } from "./engine.js";
 
 const UI = {
@@ -26,6 +26,9 @@ const UI = {
     hintsLead: (n) => n === 1 ? "1 Hinweis zu deiner Situation – zum Aufklappen antippen." : `${n} Hinweise zu deiner Situation – zum Aufklappen antippen.`, resourcesTitle: "Zum Weiterlesen",
     restart: "Neu starten", editAnswers: "Antworten ändern", contact: "Fragen? Schreib uns:",
     // Build 6: PDF über den Druckdialog des Browsers (nichts verlässt den Browser)
+    // Build 8: Beratung als kleine Zeile und Vorbereitungsliste
+    fallbackBeratung: "Bleiben danach Fragen offen?", fallbackBeratungLink: "Dann buche eine Beratung",
+    prepTitle: "Das hilft dir bei der Vorbereitung:",
     savePdf: "Ergebnis als PDF speichern", savePdfHelp: "Im Druckfenster „Als PDF sichern“ bzw. „Als PDF speichern“ wählen.",
     printHeading: (d) => `ApplicAid – deine Stipendien-Orientierung vom ${d}`,
     sources: (n) => (n === 1 ? "Quelle" : "Quellen"),
@@ -50,6 +53,8 @@ const UI = {
     alsoUseful: "Also useful", hintsTitle: "Good to know",
     hintsLead: (n) => n === 1 ? "1 pointer for your situation – tap to expand." : `${n} pointers for your situation – tap to expand.`, resourcesTitle: "Further reading",
     restart: "Start over", editAnswers: "Change answers", contact: "Questions? Email us:",
+    fallbackBeratung: "Still have questions afterwards?", fallbackBeratungLink: "Then book a consultation",
+    prepTitle: "These will help you prepare:",
     savePdf: "Save result as PDF", savePdfHelp: "In the print window, choose “Save as PDF”.",
     printHeading: (d) => `ApplicAid – your scholarship orientation from ${d}`,
     sources: (n) => (n === 1 ? "Source" : "Sources"),
@@ -389,7 +394,8 @@ function renderSingle(q, optional) {
   const L = state.lang;
   const current = state.answers[q.id];
   const list = el("div", { class: "options", role: "group", "aria-labelledby": "q-title" });
-  for (const o of q.options) {
+  // Build 8: nur Optionen, deren show_if passt (z. B. „Abgeschickt“ nur mit konkretem Stipendium)
+  for (const o of visibleOptions(q, resolved().answers, named())) {
     const selected = String(current) === String(o.value);
     list.append(el("button", {
       type: "button", class: "option", "aria-pressed": String(selected),
@@ -419,7 +425,7 @@ function renderMulti(q) {
     nextBtn.disabled = !q.optional && !selected.size;
     buttons.forEach(([b, v]) => b.setAttribute("aria-pressed", String(selected.has(v))));
   };
-  for (const o of q.options) {
+  for (const o of visibleOptions(q, resolved().answers, named())) { // Build 8
     const btn = el("button", {
       type: "button", class: o.exclusive ? "option option-multi option-exclusive" : "option option-multi",
       "aria-pressed": String(selected.has(o.value)),
@@ -527,18 +533,22 @@ function renderResult() {
   }
 
   const offers = c.offers.offers;
-  // Build 7: Selbsthilfe-Ergebnis – nur die Anzeige ändert sich; gesendet wurde oben dasselbe wie bei allen
-  const selfHelp = isSelfHelp(c.rules, answers);
+  // Build 7/8: eingeschränkte Ansicht (unter 18 oder Selbsthilfe) – nur die Anzeige ändert sich;
+  // gesendet wurde oben dasselbe wie bei allen
+  const limited = limitedMode(c.rules, answers);
+  const selfHelp = !!limited; // Hinweise in der Fassung ohne Verweis auf Live-Angebote
   // Build 6: Kopfzeile nur im PDF/Druck (Datum, damit man später weiß, von wann das Ergebnis ist)
   const today = new Date().toLocaleDateString(L === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "long", year: "numeric" });
   const section = el("section", { class: "result" },
     el("p", { class: "print-only print-heading" }, ui("printHeading", today)),
-    selfHelp ? renderSelfHelp(rec) : el("div", { class: "card" },
+    limited ? renderLimited(rec, limited, hints) : el("div", { class: "card" },
       el("h1", {}, ui("resultTitle")),
       el("p", { class: "lead" }, ui("resultLead")),
       offerCard(rec.primary, offers[rec.primary], true, t(rec.reason, L)),
+      prepList(prepIds(rec, hints)),
       rec.secondary ? el("h3", { class: "also" }, ui("alsoUseful")) : null,
       rec.secondary ? offerCard(rec.secondary, offers[rec.secondary], false) : null,
+      rec.fallbackBeratung ? fallbackLine() : null,
       L === "en" && t((c.offers.contact || {}).english_note, L) ? el("p", { class: "note" }, t(c.offers.contact.english_note, L)) : null,
     ),
   );
@@ -551,11 +561,13 @@ function renderResult() {
     ));
   }
 
-  section.append(renderFeedback(rec, selfHelp));
+  section.append(renderFeedback(rec, limited));
 
   section.append(el("div", { class: "card" },
     el("h2", {}, ui("resourcesTitle")),
-    el("ul", { class: "resources" }, (c.offers.resources || []).filter((r) => r.url).map((r) => el("li", {},
+    // Build 8: Wissensspeicher nicht doppelt, wenn er oben schon als Empfehlung steht
+    el("ul", { class: "resources" }, (c.offers.resources || []).filter((r) => r.url)
+      .filter((r) => !(r.id === "wissensspeicher" && shownOffers(rec, limited).includes("wissensspeicher"))).map((r) => el("li", {},
       el("a", { href: r.url, target: "_blank", rel: "noopener", onclick: () => send("cta", { cta: r.id }) }, t(r.title, L)),
       " – ", t(r.text, L)))),
     contactLine(c),
@@ -574,19 +586,56 @@ function renderResult() {
   $main.append(section);
 }
 
-// Build 7: Selbsthilfe-Kopf – Dank, Satzungs-Hinweis, Multiplikator-Bitte; nur Angebote mit open_to_all
-function renderSelfHelp(rec) {
-  const L = state.lang;
-  const sh = state.content.rules.self_help;
+// Build 8: Angebote, die in der Ansicht als Karte erscheinen
+function shownOffers(rec, limited) {
   const offers = state.content.offers.offers;
-  const open = [rec.primary, rec.secondary, ...Object.keys(offers)]
-    .filter((id, i, arr) => id && arr.indexOf(id) === i && offers[id] && offers[id].open_to_all === true);
-  return el("div", { class: "card self-help" },
-    el("h1", {}, t(sh.title, L), reviewBadge(sh)),
-    rich(t(sh.text, L)),
-    open.length ? el("h3", { class: "also" }, t(sh.offers_title, L) || ui("alsoUseful")) : null,
+  if (!limited) return [rec.primary, rec.secondary].filter(Boolean);
+  return [rec.primary, rec.secondary, ...Object.keys(offers)]
+    .filter((id, i, arr) => id && arr.indexOf(id) === i && limited.allows(offers[id]));
+}
+
+// Build 7/8: eingeschränkter Kopf – Selbsthilfe (Dank, Satzung, Multiplikator) oder unter 18 (Jugendschutz);
+// nur Angebote, die die Ansicht erlaubt (open_to_all bzw. live: false), keine kleine Beratungs-Zeile
+function renderLimited(rec, limited, hints) {
+  const L = state.lang;
+  const b = limited.block;
+  const offers = state.content.offers.offers;
+  const open = shownOffers(rec, limited);
+  return el("div", { class: `card self-help limited-${limited.id}` },
+    el("h1", {}, t(b.title, L), reviewBadge(b)),
+    rich(t(b.text, L)),
+    open.length ? el("h3", { class: "also" }, t(b.offers_title, L) || ui("alsoUseful")) : null,
     open.map((id, i) => offerCard(id, offers[id], i === 0, i === 0 && id === rec.primary ? t(rec.reason, L) : null)),
+    prepList(prepIds(rec, hints)),
   );
+}
+
+// Build 8: kleine Zeile statt Karte – Beratung bleibt erreichbar, wird aber nicht aktiv empfohlen
+function fallbackLine() {
+  const L = state.lang;
+  const b = state.content.offers.offers.beratung;
+  return el("p", { class: "fallback-beratung" }, ui("fallbackBeratung"), " ",
+    el("a", { href: b.url, target: "_blank", rel: "noopener", onclick: () => send("cta", { cta: "beratung" }) },
+      ui("fallbackBeratungLink"), "\u00a0↗"));
+}
+
+// Build 8: feste Factsheets der Regel + Quellen der angezeigten Sonderfall-Hinweise (prep_hints), ohne Doppelte.
+// Nur die Hinweise, die zum Sonderfall gehören – allgemeine Hinweise (Noten, Engagement …) bleiben außen vor.
+function prepIds(rec, hints) {
+  const ids = [...(rec.prep || [])];
+  for (const h of hints) if ((rec.prepHints || []).includes(h.id)) for (const s of h.sources || []) ids.push(s);
+  return ids.filter((id, i) => ids.indexOf(id) === i);
+}
+
+// Build 8: Vorbereitungsliste (Factsheets mit Link) bei Sonderfällen – „erst alle Informationen besorgen“
+function prepList(ids) {
+  const L = state.lang;
+  const fs = state.content.factsheets || {};
+  const items = (ids || []).map((id) => fs[id]).filter((f) => f && f.url);
+  if (!items.length) return null;
+  return el("div", { class: "prep" },
+    el("p", { class: "prep-title" }, ui("prepTitle")),
+    el("ul", {}, items.map((f) => el("li", {}, el("a", { href: f.url, target: "_blank", rel: "noopener" }, f.title, "\u00a0↗")))));
 }
 
 // Build 6: PDF über den Druckdialog – vorher alle Hinweise aufklappen (auch bei Cmd/Strg+P über beforeprint).
@@ -604,17 +653,19 @@ function savePdf() {
 }
 
 // Build 3/4: Effektivität messen – „geholfen“ oder „brauche noch Hilfe“, einmal pro Durchlauf
-function renderFeedback(rec, selfHelp = false) {
+function renderFeedback(rec, limited = null) {
   const L = state.lang;
   const box = el("div", { class: "card helped" });
-  const offer = state.content.offers.offers[rec.primary];
+  // Build 8: bei „Beratung als kleine Zeile“ führt „weitere Hilfe“ zur Beratung
+  const helpId = !limited && rec.fallbackBeratung ? "beratung" : rec.primary;
+  const offer = state.content.offers.offers[helpId];
   // Build 7: Selbsthilfe → „weitere Hilfe“ verweist auf den Wissensspeicher statt auf ein persönliches Angebot
   const kb = (state.content.offers.resources || []).find((r) => r.id === "wissensspeicher" && r.url);
   const show = () => {
     if (state.feedback === "helped") {
       box.replaceChildren(el("p", { class: "helped-thanks", role: "status" }, "✓ ", ui("helpedThanks")));
-    } else if (selfHelp && !offer.open_to_all) {
-      const sh = state.content.rules.self_help;
+    } else if (limited && !limited.allows(offer)) {
+      const sh = limited.block;
       box.replaceChildren(
         el("p", { class: "helped-lead", role: "status" }, t(sh.needs_help, L)),
         kb ? el("a", {
@@ -627,7 +678,7 @@ function renderFeedback(rec, selfHelp = false) {
         el("p", { class: "helped-lead", role: "status" }, ui("needsHelpText", t(offer.title, L))),
         el("a", {
           class: "btn btn-primary", href: offer.url, target: "_blank", rel: "noopener",
-          onclick: () => send("cta", { cta: rec.primary }),
+          onclick: () => send("cta", { cta: helpId }),
         }, t(offer.cta, L), " ↗"),
       );
     }

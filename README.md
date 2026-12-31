@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 7)
+# ApplicAid – Stipendien-Orientierung (Build 8)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -49,7 +49,7 @@ Die Whitelist ergibt sich aus `track: true` in `content/questions.yaml` und wird
 ## Ablauf und Ausstiege (seit Build 4)
 Reihenfolge: **Bildungsphase → Alter → Zielgruppe → restliche Fragen**. Alter und Zielgruppe sind Pflichtfragen. Die Zielgruppen-Frage nutzt seit Build 7 die neun Gruppen im Wortlaut der Vereinssatzung plus „Nichts davon trifft zu“; die Liste der Zielgruppen-Werte steht einmal in `rules.yaml → conditions.tg_member`. Der Fragebogen endet vorzeitig mit einem eigenen Hinweis, wenn:
 - bei der Bildungsphase „Etwas anderes“ gewählt wird (`other_phase`),
-- die Person jünger als 18 ist (`under_18`, Jugendschutz),
+- ~~die Person jünger als 18 ist~~ – seit Build 8 stattdessen **Unter-18-Ergebnis** (`rules.yaml → under_18_result`): alle Fragen, alle Hinweise (in der Fassung ohne Verweis auf Beratung/Mentoring), aber nur Angebote mit `live: false` in `offers.yaml` (derzeit der Wissensspeicher). Geloggt wird normal (`complete` mit Empfehlung, kein `ended` mehr). Unter 18 geht vor dem Selbsthilfe-Ergebnis,
 - ~~keine Satzungs-Zielgruppe zutrifft~~ – seit Build 7 stattdessen **Selbsthilfe-Ergebnis** (`rules.yaml → self_help`): alle Fragen, alle Hinweise, Factsheets und Links, aber keine persönlichen Angebote. Angebote mit `open_to_all: true` in `offers.yaml` erscheinen dort trotzdem. Hinweise mit `self_help_text` zeigen dort eine Fassung ohne Verweis auf Beratung/Mentoring.
 
 Ausstiegsseiten können seit Build 7 passende Hinweise mitzeigen (`hints: [...]` am Ausstieg; angezeigt werden nur die, deren Bedingung zutrifft).
@@ -59,6 +59,18 @@ Ausstiegsseiten können seit Build 7 passende Hinweise mitzeigen (`hints: [...]`
 **Voraussetzungen überspringen (seit Build 6):** Wer ein bestimmtes Stipendium im Blick hat, wird nach der Frist gefragt, ob die Voraussetzungen schon geprüft sind (`requirements_known`). Bei „Ja“ entfallen die neun Voraussetzungsfragen (Bedingung `details_needed` in `rules.yaml`), und auf der Ergebnisseite erscheint der Hinweis `requirements_skipped`. Sonderfälle, die nur aus diesen Fragen folgen (Zweitstudium, später Fachwechsel, ≤ 1 Semester, Teilzeit, Nicht-EU), lösen dann keine Beratungsempfehlung aus.
 
 **Seit Build 7 außerdem:** verkürztes Mentoring bei Frist unter 6 Wochen (Regel `mentoring_short`), Aufenthaltsstatus mit Liste (`help_list`) und eigenem Hinweis bei „unsicher“ (`resident_unsure`), Fortschritt nur noch als Balken (läuft nicht rückwärts, außer bei „Zurück“), Datenschutz-Zeile unter Hinweisen entfernt, unbestätigte Eingaben überleben den Sprachwechsel.
+
+**Empfehlungen seit Build 8 (weniger Last auf der Beratung):** Mentoring vor Workshop, wenn ein konkretes Stipendium feststeht. Bei Unklarheiten kein Mentoring. Sonderfälle sind aufgeteilt:
+- `special_case_talk` (Zweitstudium, später Fachwechsel, ≤ 1 Semester) → Beratung + Wissensspeicher
+- `special_case_research` (Nicht-EU, 35+, Teilzeit/berufsbegleitend, Promotion, Ausland) → Wissensspeicher + kleine Beratungs-Zeile
+
+Neue Felder an Empfehlungsregeln:
+- `fallback_beratung: true` blendet unter den Angebotskarten die dezente Zeile „Bleiben danach Fragen offen? Dann buche eine Beratung“ ein; „weitere Hilfe“ führt dann zur Beratung.
+- `prep_factsheets: [kennung]` und `prep_hints: [hinweis-id]` füllen die Liste „Das hilft dir bei der Vorbereitung“. Aus `prep_hints` werden die Quellen der angezeigten Hinweise übernommen, sodass nur Factsheets zum Sonderfall in der Liste stehen.
+
+Optionen können ein eigenes `show_if` haben (`visibleOptions` in `engine.js`): „Abgeschickt“ und „Auswahlgespräch“ gibt es nur mit konkretem Stipendium. Eine ausgeblendete Antwort wird beim Zurückgehen verworfen. Neues Angebot `wissensspeicher` (`open_to_all: true`, `live: false`); als Karte gezeigt, entfällt der gleichnamige Link unter „Zum Weiterlesen“.
+
+**Caching (seit Build 7.1):** `/api/` und `/admin/` werden nie zwischengespeichert (`no-store`). Die Seite und alle Dateien unter `/static/` muss der Browser bei jedem Aufruf kurz prüfen (`no-cache`, über ETag meist eine 304-Antwort ohne Download). So sehen alle nach einem Deploy sofort den neuen Stand.
 
 **Ergebnis als PDF (seit Build 6):** Der Button öffnet den Druckdialog des Browsers („Als PDF sichern“). Das Drucklayout klappt alle Hinweise auf, schreibt Links aus, setzt das Datum oben hin und blendet Buttons aus.
 
@@ -73,8 +85,8 @@ Alle Texte und Regeln stehen in `content/`:
 | Datei | Inhalt |
 |---|---|
 | `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln; seit Build 5 Fragetitel je nach früheren Antworten (`title_variants`) und Master-Feld der Rechenhilfe nur bei Bedarf (`calculator_master_if`) |
-| `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt) und Hinweise (alle passenden werden gezeigt) |
-| `offers.yaml` | Beratung, Mentoring, Workshops: Texte, Links, Disclaimer; Logo (`branding.logo`), Podcast-Link (`resources` → `podcast`), Kontaktzeile (`contact.email`, leer = ausgeblendet). Ressourcen können mit `factsheet: <kennung>` den Link aus `factsheets.yaml` übernehmen |
+| `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt; seit Build 8 mit `fallback_beratung`, `prep_factsheets`, `prep_hints`), Hinweise (alle passenden werden gezeigt), `self_help` und `under_18_result` (nur Anzeige) |
+| `offers.yaml` | Beratung, Mentoring, Workshops, Wissensspeicher: Texte, Links, Disclaimer; `open_to_all` (auch im Selbsthilfe-Ergebnis), `live` (`false` = auch unter 18); Logo (`branding.logo`), Podcast-Link (`resources` → `podcast`), Kontaktzeile (`contact.email`, leer = ausgeblendet). Ressourcen können mit `factsheet: <kennung>` den Link aus `factsheets.yaml` übernehmen |
 | `factsheets.yaml` | Quellen (Factsheets) mit optionalem direktem Link, sortiert nach Häufigkeit der Zitate |
 
 **Factsheet-Links nachtragen:** In `content/factsheets.yaml` bei `url:` den direkten Link eintragen. Die Liste ist nach Wichtigkeit sortiert, oben stehen die am häufigsten zitierten Factsheets. Mit Link wird die Quellenangabe im Fragebogen klickbar, ohne Link bleibt sie Text. Nach Änderungen an Quellenangaben `python -m app.factsheets` ausführen: Der Befehl zählt neu, sortiert neu und behält alle Links.

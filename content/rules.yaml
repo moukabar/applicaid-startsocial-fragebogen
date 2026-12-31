@@ -10,28 +10,24 @@
 # =============================================================================
 
 routing:
+  # Build 8: Neu geordnet nach Roberts Tabelle „Ist und Vorschlag“ (31.12.2026):
+  # Mentoring vor Workshop (Kernprodukt) · bei Unklarheiten kein Mentoring · Beratung entlasten
+  # (Wissensspeicher als Empfehlung, Beratung bei Bedarf nur als kleine Zeile: fallback_beratung: true).
+  # „Abgeschickt“ und „Auswahlgespräch“ gibt es nur noch mit konkretem Stipendium (questions.yaml → stage).
 
-  # 1) Auswahlgespräch steht an → Auswahlverfahren-Workshop (+ Mentoring, wenn Stipendium bekannt)
+  # 1) Auswahlgespräch steht an → Mentoring + Auswahlverfahren-Workshop
   - id: interview_known
     when:
       all:
         - { q: stage, in: [interview] }
         - { q: knows_scholarship, in: [yes_specific] }
-    primary: workshop_selection
-    secondary: mentoring
+    primary: mentoring
+    secondary: workshop_selection
     reason:
-      de: "Dein Auswahlgespräch steht an. Im Workshop übst du Einzelgespräch und Gruppendiskussion – und eine Mentor:in mit demselben Stipendium kann dich gezielt vorbereiten."
-      en: "Your interview is coming up. In the workshop you practise interviews and group discussions – and a mentor with the same scholarship can prepare you specifically."
+      de: "Dein Auswahlgespräch steht an. Eine Mentor:in, die oft genau dieses Stipendium bekommen hat, bereitet dich gezielt vor – und im Workshop übst du zusätzlich Einzelgespräch und Gruppendiskussion."
+      en: "Your interview is coming up. A mentor – often someone who received exactly this scholarship – can prepare you specifically – and in the workshop you also practise interviews and group discussions."
 
-  - id: interview
-    when: { q: stage, in: [interview] }
-    primary: workshop_selection
-    secondary: beratung
-    reason:
-      de: "Dein Auswahlgespräch steht an. Im Workshop übst du Einzelgespräch und Gruppendiskussion mit Leuten, die das selbst erlebt haben."
-      en: "Your interview is coming up. In the workshop you practise interviews and group discussions with people who've been through it."
-
-  # 2) Absage → Beratung (Alternativen und nächste Schritte)
+  # 2) Absage → Beratung (+ Auswahlverfahren-Workshop)
   - id: rejected
     when: { q: stage, in: [rejected] }
     primary: beratung
@@ -40,47 +36,49 @@ routing:
       de: "Eine Absage ist selten das Ende. In der Beratung schauen wir, ob eine erneute Bewerbung möglich ist und welche anderen Stipendien zu dir passen."
       en: "A rejection is rarely the end. In a consultation we'll look at whether you can reapply and which other scholarships suit you."
 
-  # 3) Sonderfälle → Beratung (+ Mentoring, wenn Stipendium bekannt)
-  - id: special_case_known
-    when:
-      all:
-        - { ref: special_case }
-        - { q: knows_scholarship, in: [yes_specific] }
+  # 3) Sonderfall „Gespräch“ (Förderfähigkeit unklar) → Beratung + Wissensspeicher, kein Mentoring
+  - id: special_case_talk
+    when: { ref: special_case_talk }
     primary: beratung
-    secondary: mentoring
+    secondary: wissensspeicher
+    prep_factsheets: [fachwechsel]   # dazu die Factsheets aus den passenden Hinweisen
+    prep_hints: [second_degree, subject_change_late, final_phase]
     reason:
-      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die wir zuerst gemeinsam klären sollten – danach kann dich eine Mentor:in durch die Bewerbung begleiten."
-      en: "Your situation has some specifics (see pointers below) that we should clarify together first – after that a mentor can guide you through the application."
+      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die wir zuerst gemeinsam klären sollten – danach kann dich eine Mentor:in durch die Bewerbung begleiten. Lies dir vorher die Factsheets unten durch: Dann können wir im Gespräch gezielt klären, was für dich gilt."
+      en: "Your situation has some specifics (see pointers below) that we should clarify together first – after that a mentor can guide you through the application. Read the factsheets below beforehand: then we can clarify in the consultation exactly what applies to you."
 
-  - id: special_case
-    when: { ref: special_case }
-    primary: beratung
-    secondary: workshop_basics
+  # 4) Sonderfall „Recherche“ (selbst klärbar) → Wissensspeicher, Beratung nur als kleine Zeile, kein Mentoring
+  - id: special_case_research
+    when: { ref: special_case_research }
+    primary: wissensspeicher
+    fallback_beratung: true
+    prep_hints: [non_eu_resident, non_eu_international, resident_unsure, age_30_plus, part_time, phd, abroad]
     reason:
-      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten). In der Beratung klären wir, welche Stipendien für dich in Frage kommen."
-      en: "Your situation has some specifics (see pointers below). In a consultation we'll clarify which scholarships are open to you."
+      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die du gut selbst klären kannst: In unserem Wissensspeicher findest du Factsheets genau dazu. Besorg dir zuerst alle Informationen – danach kann dich eine Mentor:in durch die Bewerbung begleiten."
+      en: "Your situation has some specifics (see pointers below) that you can clarify yourself: our knowledge base has factsheets on exactly that. Gather all the information first – after that a mentor can guide you through the application."
 
-  # 4) Bewerbung abgeschickt → schon mal fürs Auswahlverfahren üben
+  # 5) Bewerbung abgeschickt (nur mit konkretem Stipendium möglich) → Mentoring + Auswahlverfahren-Workshop
   - id: submitted
     when: { q: stage, in: [submitted] }
-    primary: workshop_selection
-    secondary: beratung
+    primary: mentoring
+    secondary: workshop_selection
     reason:
-      de: "Deine Bewerbung ist raus – nutze die Wartezeit, um dich auf ein mögliches Auswahlgespräch vorzubereiten."
-      en: "Your application is in – use the waiting time to prepare for a possible interview."
+      de: "Deine Bewerbung ist raus – nutze die Wartezeit für die Vorbereitung auf ein mögliches Auswahlgespräch. Eine Mentor:in, die oft genau dieses Stipendium bekommen hat, kann dich gezielt vorbereiten; im Workshop übst du Einzelgespräch und Gruppendiskussion."
+      en: "Your application is in – use the waiting time to prepare for a possible interview. A mentor – often someone who received exactly this scholarship – can prepare you specifically; in the workshop you practise interviews and group discussions."
 
-  # 5) Konkretes Stipendium im Blick → Mentoring
-  # Build 7: Frist unter 6 Wochen → Mentoring bleibt, aber Text erklärt das verkürzte Mentoring (Team-Feedback)
+  # 6) Konkretes Stipendium im Blick → Mentoring
+  # Build 7: Frist unter 6 Wochen → eigener Text; Build 8: ohne Garantie, + Beratung
   - id: mentoring_short
-    review: true   # Was ein verkürztes Mentoring leisten kann, mit dem Mentoring-Team abstimmen
+    review: true
     when:
       all:
         - { q: knows_scholarship, in: [yes_specific] }
         - { q: deadline, in: [lt6w] }
     primary: mentoring
+    secondary: beratung
     reason:
-      de: "Deine Frist ist knapp – ein Mentoring lohnt sich trotzdem. Eine Mentor:in, die genau dieses Stipendium bekommen hat, konzentriert sich mit dir in der verbleibenden Zeit auf das Wichtigste: dein Motivationsschreiben und deinen Lebenslauf. Melde dich am besten sofort an."
-      en: "Your deadline is close – mentoring is still worth it. A mentor who received exactly this scholarship will focus with you on what matters most in the time left: your motivation letter and CV. Sign up right away."
+      de: "Deine Frist ist knapp – ein Mentoring kann sich trotzdem lohnen. Wir können nicht garantieren, dass sich so kurzfristig eine passende Mentor:in findet, geben aber unser Bestes. Klappt es, konzentriert ihr euch in der verbleibenden Zeit auf das Wichtigste: dein Motivationsschreiben und deinen Lebenslauf. Melde dich am besten sofort an."
+      en: "Your deadline is close – mentoring can still be worth it. We can't guarantee that a suitable mentor will be found at such short notice, but we'll do our best. If it works out, you'll focus on what matters most in the time left: your motivation letter and CV. Sign up right away."
 
   - id: mentoring_early
     when:
@@ -90,34 +88,34 @@ routing:
     primary: mentoring
     secondary: workshop_basics
     reason:
-      de: "Du weißt, wohin du willst. Eine Mentor:in mit genau diesem Stipendium begleitet dich durch die Bewerbung. Bis dahin hast du noch Zeit – im Workshop kannst du dir vorher die Grundlagen holen."
-      en: "You know where you want to go. A mentor with exactly this scholarship will guide you through the application. You still have time – the workshop can give you the basics first."
+      de: "Du weißt, wohin du willst. Eine Mentor:in, die oft genau dieses Stipendium bekommen hat, begleitet dich durch die Bewerbung. Bis dahin hast du noch Zeit – im Workshop kannst du dir vorher die Grundlagen holen."
+      en: "You know where you want to go. A mentor – often someone who received exactly this scholarship – will guide you through the application. You still have time – the workshop can give you the basics first."
 
   - id: mentoring
     when: { q: knows_scholarship, in: [yes_specific] }
     primary: mentoring
     reason:
-      de: "Du weißt, wohin du willst. Eine Mentor:in, die genau dieses Stipendium bekommen hat, begleitet dich durch die Bewerbung."
-      en: "You know where you want to go. A mentor who received exactly this scholarship will guide you through the application."
+      de: "Du weißt, wohin du willst. Eine Mentor:in, die oft genau dieses Stipendium bekommen hat, begleitet dich durch die Bewerbung."
+      en: "You know where you want to go. A mentor – often someone who received exactly this scholarship – will guide you through the application."
 
-  # 6) Förderung für Schule oder Ausbildung selbst (Build 4: eigener Text, Review)
+  # 7) Schule / Ausbildung / „bei null“ → Workshop 101 + Wissensspeicher, Beratung nur als kleine Zeile
   - id: school_apprentice_support
     when: { q: goal, in: [school_apprentice] }
     primary: workshop_basics
-    secondary: beratung
+    secondary: wissensspeicher
+    fallback_beratung: true
     reason:
-      de: "Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop „Stipendien 101“ lernst du, wie du passende findest – und in der Beratung schauen wir gemeinsam auf deine Situation."
-      en: "There are scholarships and support programmes for school and vocational training too. The 'Scholarships 101' workshop shows you how to find suitable ones – and in a consultation we'll look at your situation together."
-    review: true
+      de: "Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop „Stipendien 101“ lernst du, wie du passende findest – und im Wissensspeicher findest du Übersichten zum Nachlesen."
+      en: "There are scholarships and support programmes for school and vocational training too. The 'Scholarships 101' workshop shows you how to find suitable ones – and our knowledge base has overviews to read up on."
 
-  # 7) Frühe Phase: Schule, Ziel ist das spätere Studium → Grundlagen-Workshop
   - id: early_school
     when: { q: phase, in: [school] }
     primary: workshop_basics
-    secondary: beratung
+    secondary: wissensspeicher
+    fallback_beratung: true
     reason:
-      de: "Super, dass du dich so früh informierst! Im Workshop „Stipendien 101“ lernst du die Grundlagen – und in der Beratung schauen wir auf deine Möglichkeiten."
-      en: "Great that you're looking into this early! The 'Scholarships 101' workshop covers the basics – and in a consultation we'll look at your options."
+      de: "Super, dass du dich so früh informierst! Im Workshop „Stipendien 101“ lernst du die Grundlagen – und im Wissensspeicher kannst du selbst weiterlesen."
+      en: "Great that you're looking into this early! The 'Scholarships 101' workshop covers the basics – and you can read on in our knowledge base."
 
   - id: start_from_scratch
     when:
@@ -125,16 +123,27 @@ routing:
         - { q: knows_scholarship, in: ["no"] }
         - { q: goal, in: [unsure] }
     primary: workshop_basics
-    secondary: beratung
+    secondary: wissensspeicher
+    fallback_beratung: true
     reason:
-      de: "Du startest bei null – perfekt für den Workshop „Stipendien 101“. Danach klären wir in der Beratung, was konkret zu dir passt."
-      en: "You're starting from scratch – perfect for the 'Scholarships 101' workshop. Afterwards, a consultation helps clarify what fits you."
+      de: "Du startest bei null – perfekt für den Workshop „Stipendien 101“. Danach kannst du im Wissensspeicher selbst weiterlesen."
+      en: "You're starting from scratch – perfect for the 'Scholarships 101' workshop. Afterwards you can read on in our knowledge base."
 
-  # 8) Ziel klar, aber Stipendium noch offen → Beratung
+  # 8) Noch gar kein Stipendium im Blick → Workshop 101 + Wissensspeicher (Build 8: vorher Beratung)
+  - id: no_scholarship_yet
+    when: { q: knows_scholarship, in: ["no"] }
+    primary: workshop_basics
+    secondary: wissensspeicher
+    fallback_beratung: true
+    reason:
+      de: "Im Workshop „Stipendien 101“ lernst du, welche Stipendien es gibt und wie du passende findest. Im Wissensspeicher kannst du dich schon vorab einlesen."
+      en: "In the 'Scholarships 101' workshop you'll learn which scholarships exist and how to find suitable ones. You can already read up in our knowledge base."
+
+  # 9) Ein paar Ideen, aber unsicher → Beratung + Wissensspeicher
   - id: find_scholarship
-    when: { q: knows_scholarship, in: ["no", some_ideas] }
+    when: { q: knows_scholarship, in: [some_ideas] }
     primary: beratung
-    secondary: workshop_basics
+    secondary: wissensspeicher
     reason:
       de: "In der Beratung finden wir heraus, welche Stipendien zu deinem Profil passen und wie realistisch deine Chancen sind."
       en: "In a consultation we'll find out which scholarships match your profile and how realistic your chances are."
@@ -168,25 +177,29 @@ endings:
       - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
       - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
 
-  - id: under_18
-    track: true
-    review: true   # Formulierung kommt vom Team (Jugendschutz)
-    when: { q: age, lte: 17 }
-    title: { de: "Schön, dass du dich schon jetzt informierst!", en: "Great that you're looking into this already!" }
-    text:
-      de: |
-        Aus Gründen des Jugendschutzes beraten wir nur Personen **ab 18 Jahren**.
+# =============================================================================
+# UNTER-18-ERGEBNIS (Build 8, ersetzt den Ausstieg "under_18")
+# Unter 18 beantworten alle Fragen und bekommen Hinweise und den Wissensspeicher, aber kein
+# Live-Angebot (Beratung, Mentoring, Workshops) – Jugendschutz. Angezeigt werden nur Angebote mit
+# live: false (offers.yaml). Geht vor dem Selbsthilfe-Ergebnis. Gesendet wird dasselbe wie bei allen.
+# =============================================================================
+under_18_result:
+  review: true   # Formulierung vom Team bestätigen lassen (Jugendschutz)
+  when: { q: age, lte: 17 }
+  title: { de: "Schön, dass du dich schon jetzt informierst!", en: "Great that you're looking into this already!" }
+  text:
+    de: |
+      Aus Gründen des Jugendschutzes bieten wir Beratung, Mentoring und Workshops erst **ab 18 Jahren** an.
 
-        Du kannst aber gemeinsam mit deinen Eltern oder einer erwachsenen Vertrauensperson in die Beratung kommen. Buche dafür einfach einen Termin und bring die Person zum Gespräch mit.
-      en: |
-        For youth protection reasons, we only advise people **aged 18 and over**.
+      Unten findest du aber schon jetzt Hinweise zu deiner Situation – und in unserem Wissensspeicher viele Factsheets zum Nachlesen, zum Beispiel zu Stipendien für Schüler:innen. Komm gern wieder, wenn du 18 bist!
+    en: |
+      For youth protection reasons, we only offer consultations, mentoring and workshops from the age of **18**.
 
-        You're welcome to come to a consultation together with your parents or another trusted adult – just book a slot and bring them along.
-    # Build 4: Button zur Beratung statt E-Mail (Team will E-Mails vermeiden)
-    links:
-      - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
-    # Build 7: passende Hinweise auf der Ausstiegsseite zeigen (nur die, deren Bedingung zutrifft)
-    hints: [school_programs, apprenticeship]
+      Below you'll already find pointers for your situation – and our knowledge base has many factsheets to read, for example on scholarships for school students. Feel free to come back when you're 18!
+  offers_title: { de: "Das steht dir offen", en: "Open to you" }
+  needs_help:
+    de: "Viele Antworten findest du in unserem Wissensspeicher – mit über 100 Factsheets."
+    en: "You'll find many answers in our knowledge base – with over 100 factsheets (mostly in German)."
 
 # =============================================================================
 # SELBSTHILFE-ERGEBNIS (Build 7, ersetzt den Ausstieg "not_target_group")
@@ -221,12 +234,14 @@ self_help:
     de: "Viele Antworten findest du in unserem Wissensspeicher – mit über 100 Factsheets."
     en: "You'll find many answers in our knowledge base – with over 100 factsheets (mostly in German)."
 
+# Build 8: Auffangregel wie „noch gar kein Stipendium“ (greift praktisch nie)
 default:
-  primary: beratung
-  secondary: workshop_basics
+  primary: workshop_basics
+  secondary: wissensspeicher
+  fallback_beratung: true
   reason:
-    de: "In der Beratung schauen wir gemeinsam, welche Stipendien zu dir passen."
-    en: "In a consultation we'll look together at which scholarships suit you."
+    de: "Im Workshop „Stipendien 101“ lernst du die Grundlagen – im Wissensspeicher findest du viele Antworten zum Nachlesen."
+    en: "The 'Scholarships 101' workshop covers the basics – our knowledge base has many answers to read up on."
 
 # Wiederverwendbare Bedingungen (in Regeln mit {ref: <name>} nutzbar)
 conditions:
@@ -245,18 +260,22 @@ conditions:
   # Build 6: Detailfragen nur, wenn die Voraussetzungen nicht schon geprüft sind (requirements_known)
   details_needed:
     not: { q: requirements_known, in: ["yes"] }
-  special_case:
+  # Build 8: Sonderfälle aufgeteilt. Bewusst OHNE die private Frage "resident",
+  # damit die gesendete Empfehlung keine Rückschlüsse auf den Aufenthaltsstatus zulässt.
+  # „Gespräch“: Förderfähigkeit unklar, viele Ausnahmen → Beratung
+  special_case_talk:
     any:
       - { q: prior_degree, in: [second] }
       - { q: subject_change, in: [late, in_master] }
+      - { q: remaining_semesters, lte: 1 }
+  # „Recherche“: mit Factsheets selbst klärbar → Wissensspeicher
+  special_case_research:
+    any:
+      - { q: citizenship, in: [non_eu] }
+      - { q: age, gte: 35 }
+      - { q: study_mode, in: [part_time, extra_occupational] }
       - { q: phase, in: [phd] }
       - { q: goal, in: [phd, abroad] }
-      - { q: age, gte: 35 }
-      - { q: remaining_semesters, lte: 1 }
-      - { q: study_mode, in: [part_time, extra_occupational] }
-      # Build 1: alle Nicht-EU-Fälle → Beratung. Bewusst OHNE die private Frage "resident",
-      # damit die gesendete Empfehlung keine Rückschlüsse auf den Aufenthaltsstatus zulässt.
-      - { q: citizenship, in: [non_eu] }
 
 # =============================================================================
 # HINWEISE (alle passenden werden angezeigt)
@@ -271,8 +290,9 @@ hints:
         - { q: deadline, in: [lt6w] }
     title: { de: "Deine Frist ist bald", en: "Your deadline is soon" }
     text:
-      de: "Das Mentoring dauert etwa sechs Wochen – melde dich so schnell wie möglich an. Frag parallel sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf."
-      en: "Mentoring takes about six weeks – sign up as soon as possible. In parallel, ask for reference letters right away: they need the longest lead time."
+      # Build 8: ohne Garantie auf eine passende Mentor:in (Robert, Textprüfung)
+      de: "Das Mentoring dauert etwa sechs Wochen – melde dich so schnell wie möglich an. Wir können nicht garantieren, dass sich so kurzfristig eine passende Mentor:in findet, geben aber unser Bestes. Frag parallel sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf."
+      en: "Mentoring takes about six weeks – sign up as soon as possible. We can't guarantee that a suitable mentor will be found at such short notice, but we'll do our best. In parallel, ask for reference letters right away: they need the longest lead time."
     # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
     self_help_text:
       de: "Frag sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf. Plane den Rest deiner Bewerbung rückwärts von der Frist aus."
@@ -297,22 +317,24 @@ hints:
   - id: subject_change_late
     when: { q: subject_change, in: [late, in_master] }
     title: { de: "Später Fachwechsel: Viele Förderwerke schließen das aus", en: "Late change of subject: many foundations exclude this" }
+    # Build 8: allgemein gehalten, keine konkreten Förderwerke (Regeln ändern sich) – Details im Factsheet
     text:
-      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- und Hans-Böckler-Stiftung in der Regel nicht mehr. Studienstiftung und Cusanuswerk machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen – das klären wir am besten in der Beratung."
-      en: "After a change from the 4th semester or during the Master's, e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- and Hans-Böckler-Stiftung usually no longer fund you. Studienstiftung and Cusanuswerk make exceptions for an 'unavoidable reason' under § 7(3) BAföG. The Deutschlandstipendium and other foundations may still fit – best clarified in a consultation."
+      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern viele Förderwerke in der Regel nicht mehr. Manche machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Welche Regeln für welches Förderwerk gelten, steht im Factsheet unten – lies es am besten vor der Beratung. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
+      en: "After a change from the 4th semester or during the Master's, many foundations usually no longer fund you. Some make exceptions for an 'unavoidable reason' under § 7(3) BAföG. Which rules apply to which foundation is in the factsheet below – ideally read it before your consultation. The Deutschlandstipendium and other foundations may still fit."
     # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
     self_help_text:
-      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern z. B. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- und Hans-Böckler-Stiftung in der Regel nicht mehr. Studienstiftung und Cusanuswerk machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
-      en: "After a change from the 4th semester or during the Master's, e.g. Studienstiftung, Cusanuswerk, Rosa-Luxemburg- and Hans-Böckler-Stiftung usually no longer fund you. Studienstiftung and Cusanuswerk make exceptions for an 'unavoidable reason' under § 7(3) BAföG. The Deutschlandstipendium and other foundations may still fit."
+      de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern viele Förderwerke in der Regel nicht mehr. Manche machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Welche Regeln für welches Förderwerk gelten, steht im Factsheet unten – lies es, bevor du dich bewirbst. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
+      en: "After a change from the 4th semester or during the Master's, many foundations usually no longer fund you. Some make exceptions for an 'unavoidable reason' under § 7(3) BAföG. Which rules apply to which foundation is in the factsheet below – read it before you apply. The Deutschlandstipendium and other foundations may still fit."
     sources: [fachwechsel]
     review: true
 
   - id: subject_change_mid
     when: { q: subject_change, in: [mid] }
     title: { de: "Fachwechsel nach 3 Semestern: je nach Förderwerk unterschiedlich", en: "Change after 3 semesters: depends on the foundation" }
+    # Build 8: allgemein gehalten, keine konkreten Förderwerke (Regeln ändern sich) – Details im Factsheet
     text:
-      de: "Einige Förderwerke ziehen die Grenze früh: Die Stiftung der deutschen Wirtschaft fördert nach einem Wechsel nach mehr als zwei Semestern nicht mehr, Friedrich-Ebert- und Friedrich-Naumann-Stiftung nach dem dritten Semester. Prüfe die Regeln deines Wunsch-Förderwerks genau."
-      en: "Some foundations draw the line early: Stiftung der deutschen Wirtschaft doesn't fund you after a change after more than two semesters, Friedrich-Ebert- and Friedrich-Naumann-Stiftung after the third semester. Check the rules of your preferred foundation carefully."
+      de: "Manche Förderwerke ziehen die Grenze schon nach zwei oder drei Semestern, andere erst später. Welche Regel für dein Wunsch-Förderwerk gilt, steht im Factsheet unten – prüf sie genau, bevor du dich bewirbst. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
+      en: "Some foundations draw the line after just two or three semesters, others later. Which rule applies to your preferred foundation is in the factsheet below – check it carefully before you apply. The Deutschlandstipendium and other foundations may still fit."
     sources: [fachwechsel]
     review: true
 
@@ -437,12 +459,13 @@ hints:
         - { q: resident, in: [unsure] }
     title: { de: "Kläre, ob du als Bildungsinländer:in giltst", en: "Find out whether you count as a 'Bildungsinländer'" }
     text:
-      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. Kläre deinen Status am besten in der Beratung oder beim International Office deiner Hochschule."
-      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. Best clarify your status in a consultation or with your university's International Office."
+    # Build 8: Tipps zum Selbst-Herausfinden statt „in der Beratung klären“ (Robert, Textprüfung)
+      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen. Kläre das, bevor du dich bewirbst oder eine Beratung buchst."
+      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. How to find out: your residence permit or its supplementary sheet usually states the legal section it was issued under – compare it with the three points in the question. Still unclear? The immigration office or your university's International Office can tell you. Clarify this before you apply or book a consultation."
     # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
     self_help_text:
-      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. Kläre deinen Status am besten beim International Office deiner Hochschule."
-      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. Best clarify your status with your university's International Office."
+      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen."
+      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. How to find out: your residence permit or its supplementary sheet usually states the legal section it was issued under – compare it with the three points in the question. Still unclear? The immigration office or your university's International Office can tell you."
     sources: [intl]
 
   - id: school_programs

@@ -57,10 +57,24 @@ export function resolve(questions, answers, named = {}) {
   for (const q of questions) {
     if (evalCond(q.show_if, clean, named)) {
       visible.push(q);
-      if (isAnswered(answers[q.id])) clean[q.id] = answers[q.id];
+      let a = answers[q.id];
+      // Build 8: Antworten auf inzwischen ausgeblendete Optionen verwerfen (Option mit show_if)
+      if (isAnswered(a) && q.options && q.options.some((o) => o.show_if)) {
+        const ok = new Set(visibleOptions(q, clean, named).map((o) => String(o.value)));
+        a = Array.isArray(a) ? a.filter((v) => ok.has(String(v))) : (ok.has(String(a)) ? a : undefined);
+      }
+      if (isAnswered(a)) clean[q.id] = a;
     }
   }
   return { answers: clean, visible };
+}
+
+/**
+ * Build 8: Optionen einer Frage, deren show_if (falls vorhanden) zu den früheren Antworten passt.
+ * Grund: „Abgeschickt“ und „Zum Auswahlgespräch eingeladen“ gibt es nur mit konkretem Stipendium.
+ */
+export function visibleOptions(question, answers, named = {}) {
+  return (question.options || []).filter((o) => !o.show_if || evalCond(o.show_if, answers, named));
 }
 
 /** Nächste sichtbare Frage nach `currentId` (oder erste, wenn currentId null). */
@@ -76,11 +90,19 @@ export function route(rules, answers) {
   const named = rules.conditions || {};
   for (const r of rules.routing || []) {
     if (evalCond(r.when, answers, named)) {
-      return { rule: r.id, primary: r.primary, secondary: r.secondary || null, reason: r.reason };
+      return recOf(r.id, r);
     }
   }
-  const d = rules.default;
-  return { rule: "default", primary: d.primary, secondary: d.secondary || null, reason: d.reason };
+  return recOf("default", rules.default);
+}
+
+// Build 8: Empfehlung samt kleiner Beratungs-Zeile und Vorbereitungs-Factsheets (nur Anzeige)
+function recOf(id, r) {
+  return {
+    rule: id, primary: r.primary, secondary: r.secondary || null, reason: r.reason,
+    fallbackBeratung: r.fallback_beratung === true, prep: r.prep_factsheets || [],
+    prepHints: r.prep_hints || [],
+  };
 }
 
 /**
@@ -119,6 +141,22 @@ export function matchHints(rules, answers) {
  * Build 7: Selbsthilfe-Ergebnis? (keine Satzungs-Zielgruppe angegeben)
  * PRIVAT: Ergebnis nur für die Anzeige verwenden – nie senden.
  */
+/**
+ * Build 8: Eingeschränkte Ergebnisansicht – unter 18 (öffentlich: Altersgruppe) oder Selbsthilfe (privat).
+ * Unter 18 geht vor. Gibt {id, block, allows(offer)} oder null. Nur für die Anzeige – gesendet wird dasselbe.
+ */
+export function limitedMode(rules, answers) {
+  const named = rules.conditions || {};
+  const u = rules.under_18_result;
+  if (u && evalCond(u.when, answers, named)) {
+    return { id: "under_18", block: u, allows: (o) => !!o && o.live === false };
+  }
+  if (isSelfHelp(rules, answers)) {
+    return { id: "self_help", block: rules.self_help, allows: (o) => !!o && o.open_to_all === true };
+  }
+  return null;
+}
+
 export function isSelfHelp(rules, answers) {
   if (!rules.self_help) return false;
   return evalCond(rules.self_help.when, answers, rules.conditions || {});

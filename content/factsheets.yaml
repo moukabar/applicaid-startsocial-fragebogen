@@ -39,6 +39,11 @@ factsheets:
     zitiert: 4
     url: "https://drive.google.com/file/d/1NniwzDwPddYaRt_Fd6NO07fO923VN9nA/view?usp=sharing"
 
+  - id: deutschlandstipendium
+    title: "Deutschlandstipendium"
+    zitiert: 2
+    url: "https://drive.google.com/file/d/1yfpLZeJ2i_qZGXtIfX-xWlSjc-EMOlzT/view?usp=sharing"
+
   - id: ehrenamt
     title: "Ehrenamtliches Engagement"
     zitiert: 2
@@ -83,11 +88,6 @@ factsheets:
     title: "Bewerbungsfristen der Begabtenförderwerke (Ausbildung)"
     zitiert: 1
     url: "https://drive.google.com/file/d/12tQqIiyMsOFiATvmyGi8KnH9aJ0jU-Ve/view?usp=sharing"
-
-  - id: deutschlandstipendium
-    title: "Deutschlandstipendium"
-    zitiert: 1
-    url: "https://drive.google.com/file/d/1yfpLZeJ2i_qZGXtIfX-xWlSjc-EMOlzT/view?usp=sharing"
 
   - id: azubi
     title: "Förderung für Auszubildende"

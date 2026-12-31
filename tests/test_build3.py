@@ -146,9 +146,10 @@ def test_database_on_railway_volume(tmp_path, monkeypatch):
 
 # ---------------------------------------------------------------- Build 4
 def test_ended_event_public_only(client):
-    ok = {"run_id": RUN, "event": "ended", "lang": "de", "step": "age", "rule": "under_18"}
+    # Build 8: „unter 18“ ist kein Ausstieg mehr (eigenes Ergebnis nach allen Fragen)
+    ok = {"run_id": RUN, "event": "ended", "lang": "de", "step": "phase", "rule": "other_phase"}
     assert client.post("/api/event", json=ok).status_code == 204
-    assert client.post("/api/event", json={**ok, "step": "phase", "rule": "other_phase"}).status_code == 204
+    assert client.post("/api/event", json={**ok, "step": "age", "rule": "under_18"}).status_code == 422
     # privater Ausstieg darf nie angenommen werden
     assert client.post("/api/event", json={**ok, "step": "target_group", "rule": "not_target_group"}).status_code == 422
     assert client.post("/api/event", json={**ok, "rule": "mentoring"}).status_code == 422  # Routing-Regel ist kein Ausstieg
@@ -157,7 +158,7 @@ def test_ended_event_public_only(client):
     assert client.post("/api/event", json={**ok, "answers": {"phase": "other"}}).status_code == 204
     assert client.post("/api/event", json={**ok, "answers": {"target_group": "first_gen"}}).status_code == 422
     csv_text = client.get(f"/admin/export.csv?token={ADMIN_TOKEN}").content.decode("utf-8-sig")
-    assert ";ended;age;de;under_18;" in csv_text
+    assert ";ended;phase;de;other_phase;" in csv_text
 
 
 def test_needs_help_event(client):
@@ -189,8 +190,10 @@ def test_logo_path_checked(tmp_path):
 def test_public_endings_and_empty_podcast(client):
     data = client.get("/api/content").json()
     # Build 7: Zielgruppen-Ausstieg ersetzt durch self_help (nur Anzeige)
-    assert [e["id"] for e in data["rules"]["endings"]] == ["other_phase", "under_18"]
+    # Build 8: unter 18 ist kein Ausstieg mehr, sondern ein eigenes Ergebnis (nur Anzeige)
+    assert [e["id"] for e in data["rules"]["endings"]] == ["other_phase"]
     assert "when" in data["rules"]["self_help"]
+    assert "when" in data["rules"]["under_18_result"]
     podcast = next(r for r in data["offers"]["resources"] if r["id"] == "podcast")
     assert podcast["url"] == ""  # wird ausgeblendet, bis das Team den Link liefert
 
@@ -200,8 +203,8 @@ def test_contact_email_hidden_and_checked(client, tmp_path):
     data = client.get("/api/content").json()
     assert data["offers"]["contact"]["email"] == ""
     assert "stipendienberatung@" not in client.get("/static/app.js").text  # auch nicht im Ladefehler
-    under18 = next(e for e in data["rules"]["endings"] if e["id"] == "under_18")
-    assert "E-Mail" not in under18["text"]["de"] and under18["links"][0]["url"].startswith("https://")
+    u18 = data["rules"]["under_18_result"]  # Build 8
+    assert "E-Mail" not in u18["text"]["de"] and "@" not in u18["text"]["de"]
     d = _copy(tmp_path)
     offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
     offers["contact"]["email"] = "keine-adresse"
@@ -284,7 +287,7 @@ def test_build6_events(client):
 def test_build7_content_checks(tmp_path):
     d = _copy(tmp_path)
     rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
-    next(e for e in rules["endings"] if e["id"] == "under_18")["hints"] = ["gibt_es_nicht"]
+    next(e for e in rules["endings"] if e["id"] == "other_phase")["hints"] = ["gibt_es_nicht"]
     del rules["self_help"]["title"]["en"]
     (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
     offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
@@ -296,7 +299,7 @@ def test_build7_content_checks(tmp_path):
     with pytest.raises(ContentError) as e:
         validate(d)
     msg = str(e.value)
-    assert "under_18.hints: unbekannter Hinweis 'gibt_es_nicht'" in msg
+    assert "other_phase.hints: unbekannter Hinweis 'gibt_es_nicht'" in msg
     assert "rules.self_help.title" in msg
     assert "workshop_basics.open_to_all" in msg
     assert "resident.help_list" in msg
@@ -310,3 +313,42 @@ def test_self_help_event_looks_normal(client):
     assert client.post("/api/event", json=ok).status_code == 204
     assert client.post("/api/event", json={**ok, "answers": {"target_group": "none"}}).status_code == 422
     assert client.post("/api/event", json={**ok, "rule": "self_help"}).status_code == 422
+
+
+# Build 8: neue Inhaltsfelder (Options-Sichtbarkeit, Beratungs-Zeile, Vorbereitungsliste, live, U18-Ergebnis)
+def test_build8_content_checks(tmp_path):
+    d = _copy(tmp_path)
+    rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
+    by_id = {r["id"]: r for r in rules["routing"]}
+    by_id["special_case_research"]["fallback_beratung"] = "ja"
+    by_id["special_case_talk"]["prep_factsheets"] = ["gibt_es_nicht"]
+    by_id["find_scholarship"]["fallback_beratung"] = True  # Beratung ist dort schon Hauptangebot
+    by_id["special_case_research"]["prep_hints"] = ["phd", "gibt_es_auch_nicht"]
+    del rules["under_18_result"]["text"]["en"]
+    (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    offers["offers"]["wissensspeicher"]["live"] = "nein"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    qs = yaml.safe_load((d / "questions.yaml").read_text(encoding="utf-8"))
+    stage = next(q for q in qs["questions"] if q["id"] == "stage")
+    next(o for o in stage["options"] if o["value"] == "submitted")["show_if"] = {"q": "grades", "in": ["very_good"]}
+    (d / "questions.yaml").write_text(yaml.safe_dump(qs, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError) as e:
+        validate(d)
+    msg = str(e.value)
+    assert "special_case_research.fallback_beratung: muss true oder false sein" in msg
+    assert "unbekanntes Factsheet 'gibt_es_nicht'" in msg
+    assert "find_scholarship.fallback_beratung: Beratung ist schon" in msg
+    assert "special_case_research.prep_hints: unbekannter Hinweis 'gibt_es_auch_nicht'" in msg
+    assert "rules.under_18_result.text" in msg
+    assert "wissensspeicher.live" in msg
+    assert "stage.option submitted.show_if: verweist auf spätere Frage 'grades'" in msg
+
+
+def test_build8_public_content(client):
+    data = client.get("/api/content").json()
+    stage = next(q for q in data["questions"] if q["id"] == "stage")
+    hidden = {o["value"] for o in stage["options"] if "show_if" in o}
+    assert hidden == {"submitted", "interview"}  # Fall 2/9: nur mit konkretem Stipendium
+    assert data["offers"]["offers"]["wissensspeicher"]["open_to_all"] is True
+    assert data["offers"]["offers"]["wissensspeicher"]["live"] is False

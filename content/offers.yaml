@@ -11,7 +11,21 @@ branding:
 
 # Build 7: open_to_all: true → Angebot erscheint auch im Selbsthilfe-Ergebnis (ohne Satzungs-Zielgruppe).
 # Standard false. Z. B. bei den Workshops auf true setzen, wenn sie für alle offen sind (Klärung läuft).
+# Build 8: live: false → kein Live-Angebot (erscheint auch im Ergebnis für unter 18). Standard: live.
 offers:
+  # Build 8: Wissensspeicher als eigene Empfehlung (entlastet die Beratung)
+  wissensspeicher:
+    title: { de: "Wissensspeicher", en: "Knowledge base" }
+    summary:
+      de: "Über 100 Factsheets zu Förderwerken, Fristen, Bewerbung und speziellen Lebenslagen – zum Nachlesen, wann du willst."
+      en: "Over 100 factsheets on foundations, deadlines, applications and specific life situations – to read whenever you like (mostly in German)."
+    facts:
+      - { de: "100+ Factsheets · kostenlos · jederzeit", en: "100+ factsheets · free · any time" }
+    cta: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }
+    url: "https://www.applicaid.org/angebot"
+    open_to_all: true
+    live: false
+
   beratung:
     title: { de: "Stipendienberatung", en: "Scholarship consultation" }
     summary:
@@ -26,8 +40,9 @@ offers:
   mentoring:
     title: { de: "1:1-Mentoring", en: "1:1 mentoring" }
     summary:
-      de: "Eine Mentor:in, die genau dein Stipendium bekommen hat, begleitet dich etwa sechs Wochen durch die Bewerbung – Motivationsschreiben, Lebenslauf und Vorbereitung auf das Auswahlgespräch."
-      en: "A mentor who received exactly your scholarship supports you for about six weeks – motivation letter, CV and preparing for the interview."
+      # Build 8: „oft“ – nicht immer hat die Mentor:in genau dieses Stipendium (Mentoring-Team)
+      de: "Eine Mentor:in, die oft genau dein Stipendium bekommen hat, begleitet dich etwa sechs Wochen durch die Bewerbung – Motivationsschreiben, Lebenslauf und Vorbereitung auf das Auswahlgespräch."
+      en: "A mentor – often someone who received exactly your scholarship – supports you for about six weeks – motivation letter, CV and preparing for the interview."
     # Build 4: Mentoring-Dauer (5 oder 6 Wochen?) vom Mentoring-Team bestätigen lassen
     facts:
       - { de: "ca. 6 Wochen · 1:1 · kostenlos", en: "approx. 6 weeks · 1:1 · free" }

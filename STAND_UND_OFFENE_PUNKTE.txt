@@ -1,9 +1,40 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 7 (29.12.2026)
+Letzte Aktualisierung: Build 8 (31.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 8 – Empfehlungen neu, weniger Last auf der Beratung (31.12.; deployt zusammen mit 7.1)
+- Grundlage: Roberts Tabelle "Ist und Vorschlag" und die Notizen im Blatt "Textprüfung" (Claude Sheets).
+- Fall 2/9 unmöglich: Antwortoptionen "Abgeschickt" und "Auswahlgespräch" nur mit konkretem Stipendium
+  (show_if an Optionen, neu: visibleOptions; ausgeblendete Antworten werden verworfen).
+- Routing (13 Regeln + default): Mentoring vor Workshop bei konkretem Stipendium; bei Unklarheit kein Mentoring.
+  Sonderfall aufgeteilt in special_case_talk (Beratung + Wissensspeicher, Vorbereitungsliste) und
+  special_case_research (Wissensspeicher + kleine Beratungs-Zeile). Frist < 6 Wochen: Mentoring + Beratung.
+  Schule/Ausbildung/bei null/kein Stipendium/default: Workshop 101 + Wissensspeicher + kleine Beratungs-Zeile.
+  Ein paar Ideen: Beratung + Wissensspeicher.
+- Neues Angebot wissensspeicher (open_to_all, live: false). Neue Regel-Felder fallback_beratung,
+  prep_factsheets, prep_hints ("Das hilft dir bei der Vorbereitung:" mit Factsheet-Links).
+- Unter 18: kein Ausstieg mehr. Alle Fragen, eigenes Ergebnis "Schön, dass du dich schon jetzt informierst!"
+  (under_18_result, review), nur Hinweise + Wissensspeicher, keine Live-Angebote; Logging wie bei allen.
+- Texte: Mentoring "oft genau dieses Stipendium" (EN: "often someone who received exactly this scholarship");
+  mentoring_short und Hinweis "Frist bald": keine Garantie, "wir geben unser Bestes"; subject_change_mid mit
+  Deutschlandstipendium; resident_unsure mit Tipps zur eigenen Klärung; Fachwechsel (Erklärung zur Frage und
+  Hinweise subject_change_late/_mid) ohne konkrete Förderwerke, Verweis aufs Factsheet und Deutschlandstipendium.
+- Inhaltsprüfung: show_if an Optionen (nur frühere Fragen), live/fallback_beratung als true/false,
+  prep_factsheets/prep_hints müssen existieren, kleine Beratungs-Zeile nicht zusätzlich zur Beratungs-Karte,
+  under_18_result wie self_help.
+- Tests: 45 pytest-Tests (+2 neu, 4 angepasst), 32 Node-Tests (+5 neu, 9 angepasst/ersetzt; Zufallsdurchläufe
+  erreichen weiter alle Regeln). Browser-Check mit 7 Durchläufen (U18, Ideen, Mentoring, Recherche, Gespräch,
+  kein Stipendium, Frist knapp): keine JS-Fehler, CSV ohne ended/private Angaben.
+
+Build 7.1 – Browser-Cache (31.12.)
+- Fehler: Nach dem Deploy von Build 7 zeigte der Browser noch den alten Fragenzähler. Ursache: Seite und
+  /static/-Dateien hatten keine Cache-Anweisung → Browser nutzten alte Dateien weiter (heuristisches Caching).
+  Lösung: Cache-Control: no-cache für "/", "/embed-test" und /static/* (Prüfung per ETag, meist 304).
+- (Erledigt in Build 8: Sonderfall + konkretes Stipendium zeigt kein Mentoring mehr.)
+- Tests: 43 pytest-Tests (+1), 27 Node-Tests.
+
 Build 7 – Drittes Team-Feedback (29.12.)
 - Selbsthilfe-Ergebnis statt Ausstieg "keine Satzungs-Zielgruppe" (A1): alle Fragen, alle Hinweise, Factsheets,
   Links; keine persönlichen Angebote (außer offers.yaml → open_to_all: true). Dank + Multiplikator-Bitte.
@@ -126,7 +157,9 @@ Fachlich (Team ApplicAid)
     von 32 Jahren, "Förderung für Personen über 30" sagt "Keine Angabe". Bis zur Klärung
     nennt das Tool für HSS keine Altersgrenze.
 [ ] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
-    und "alle Nicht-EU = Beratung".
+    und "alle Nicht-EU = eigene Recherche" (seit Build 8 statt Beratung).
+[ ] Neue Texte aus Build 8 freigeben (review): Unter-18-Ergebnis, Begründungen special_case_talk/_research,
+    resident_unsure (Tipps), mentoring_short (ohne Garantie), Wissensspeicher-Karte.
 [ ] Direkte Drive-Links zu einzelnen Factsheets? Derzeit Verweis auf applicaid.org/angebot.
 [ ] Englische Texte gegenlesen lassen.
 [ ] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
@@ -145,7 +178,7 @@ Technik (nächste Builds)
 [ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
 [x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
 [x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
-[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → Build 8.
+[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → nächster Build.
 [ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. open_to_all: true in offers.yaml (kein Build nötig).
 [ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
 [ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
@@ -166,3 +199,8 @@ NICHT AUTOMATISCH GETESTET (bitte manuell prüfen)
 - "Zurück" vom Ergebnis, Antwort ändern, erneut zum Ergebnis
   (in Build 1 wird nur das erste "complete" pro Durchlauf gezählt)
 - Einbettung in die echte Wix-Seite (nur simuliert unter /embed-test)
+- Build 8: PDF/Druck mit Vorbereitungsliste und kleiner Beratungs-Zeile (Links ausgeschrieben?)
+- Build 8: Optionen "Abgeschickt"/"Auswahlgespräch" verschwinden, wenn man zurückgeht und von "konkretes
+  Stipendium" auf "ein paar Ideen" wechselt (Logik getestet, Klickweg nicht)
+- Build 8: Unter-18-Ergebnis in EN
+- Build 8: Fachwechsel-Hinweise verweisen auf "das Factsheet unten" – Quellenlink unter dem Hinweis prüfen
