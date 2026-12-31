@@ -1,6 +1,6 @@
 # ApplicAid Orientierungs-Fragebogen – Team-ToDos
 
-**Stand:** Build 9 (31.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
+**Stand:** Build 9.1 (31.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
 
 Die Builds 4 bis 9 setzen euer Feedback um, soweit das ohne Zuarbeit ging. Zuletzt:
 - Build 8: weniger Empfehlungen zur Beratung, Mentoring vor Workshop bei konkretem Stipendium, Sonderfälle mit Wissensspeicher und Vorbereitungsliste, unter 18 ein eigenes Ergebnis statt Abbruch.
@@ -57,7 +57,7 @@ Wer bei der Zielgruppen-Frage „Nichts davon trifft zu“ wählt, beantwortet s
   - in der Antwortoption „in weniger als 6 Wochen“,
   - in der Empfehlungsregel bei Fristen über 6 Monaten.
 - [ ] **Fristfrage prüfen:** „Wann endet die Bewerbungsfrist?“ mit den Antworten „weniger als 6 Wochen“, „6 Wochen bis 6 Monate“, „mehr als 6 Monate“ und „weiß ich nicht“. Wie geht ihr mit knappen Fristen um?
-- [x] **Verkürztes Mentoring (Text freigegeben, Robert 31.12.; offen fürs Mentoring-Team: was kann es leisten?):** Bei konkretem Stipendium und Frist unter 6 Wochen bleibt Mentoring die Empfehlung. Stimmt das so, und was kann ein verkürztes Mentoring tatsächlich leisten?
+- [ ] **Verkürztes Mentoring (Text von Robert freigegeben am 31.12., die Frage ans Mentoring-Team ist noch offen):** Bei konkretem Stipendium und Frist unter 6 Wochen bleibt Mentoring die Empfehlung. Stimmt das so, und was kann ein verkürztes Mentoring tatsächlich leisten?
   > Deine Frist ist knapp – ein Mentoring kann sich trotzdem lohnen. Wir können nicht garantieren, dass sich so kurzfristig eine passende Mentor:in findet, geben aber unser Bestes. Klappt es, konzentriert ihr euch in der verbleibenden Zeit auf das Wichtigste: dein Motivationsschreiben und deinen Lebenslauf. Melde dich am besten sofort an.
 - Seit Build 8 heißt es überall: eine Mentor:in, die **oft** genau dieses Stipendium bekommen hat.
 - [ ] Für später notiert: In Connect entfällt der Hinweis zur Dauer, weil die Mentoring-Dauer dort individuell ist.
@@ -101,6 +101,8 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
 - [x] **Begründungstext** (freigegeben, Robert 31.12.) bei „Förderung in Schule oder Ausbildung“ (seit Build 8 Workshop + Wissensspeicher, Beratung nur als kleine Zeile): „Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop ‚Stipendien 101‘ lernst du, wie du passende findest – und im Wissensspeicher findest du Übersichten zum Nachlesen.“ Passt das?
 - [ ] **Mit echten Fällen testen:** 3–5 typische Fälle aus euren Beratungen durchklicken. Stimmt die Empfehlung jeweils?
 - [ ] Optional: die englischen Texte gegenlesen (URL mit `?lang=en`), auch den neuen Einleitungstext
+- [ ] **Offizielle englische Fassung der Satzungsgruppen:** Gibt es eine? Derzeit nutzt der Fragebogen eine eigene Übersetzung der neun Gruppen (siehe Blatt „Textprüfung“, Zeile 29).
+- [ ] **Beratung auf Englisch:** Werden Beratungen weiterhin auch auf Englisch angeboten? Auf der englischen Ergebnisseite steht ein Hinweis dazu (`offers.yaml` → `english_note`).
 
 ---
 
@@ -116,12 +118,15 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
 - [ ] **Datenschutz:** das Konzept mit der Datenschutz-Ansprechperson abstimmen und die Datenschutzerklärung auf applicaid.org ergänzen. Stand des Konzepts:
   - keine Cookies, keine IP-Adressen,
   - Zielgruppe und Aufenthaltsstatus bleiben im Browser,
-  - sekundengenauer Zeitstempel,
+  - sekundengenauer Zeitstempel – **entscheiden:** so lassen oder auf Stunden runden (wer den Ausfüllzeitpunkt einer Person kennt, kann sonst deren Zeilen in der CSV finden),
+  - **Railway (Hosting) speichert selbst IP-Adressen** an seinem Eingangsserver – klären, ob das in der Datenschutzerklärung stehen muss,
   - **neu seit Build 6:** Die groben, anonymen Antworten werden auch als **Zwischenstand** gespeichert, also auch, wenn jemand den Fragebogen nicht abschließt. Außerdem wird anonym gezählt, wenn jemand eine Erklärung aufklappt, „Zurück“ tippt oder das Ergebnis als PDF speichert. Das PDF selbst entsteht nur im Browser.
   - **neu seit Build 8:** Unter 18 ist kein Abbruch mehr; diese Durchläufe werden wie alle anderen geloggt (Altersgruppe „u18“).
   - **neu seit Build 7:** Wer nicht zur Satzungs-Zielgruppe gehört, wird genauso geloggt wie alle anderen. Der Server kann diese Durchläufe nicht unterscheiden (es wird keine Zielgruppen-Angabe und keine Markierung gesendet). Der Datenschutzhinweis steht nur noch auf der Startseite und als kleines Schild an den Fragen zu Zielgruppe und Aufenthaltsstatus.
 - [ ] **Ausgangswerte für Meilenstein 1.3** im Dezember erheben: Vorbereitungszeit pro Beratung und Beratungstermine pro Monat.
 - [ ] **Testzugang** (URL und Login) ans Beratungsteam geben, wenn die Testphase startet.
+- [ ] **Wix-Einbindung** auf applicaid.org testen. Die Höhe des eingebetteten Fragebogens ist fest; alternativ ein Button, der ihn in einem neuen Tab öffnet.
+- [ ] **Eigene Adresse:** Soll der Fragebogen unter einer Subdomain laufen (z. B. orientierung.applicaid.org) statt unter der Railway-Adresse?
 - [ ] Nach dem Logo: **Demo-Screenshots und Folien** aktualisieren, falls sie weiter genutzt werden.
 
 ---

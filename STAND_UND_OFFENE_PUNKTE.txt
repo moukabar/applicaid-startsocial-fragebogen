@@ -1,9 +1,16 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 9 (31.12.2026)
+Letzte Aktualisierung: Build 9.1 (31.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 9.1 – Doku: offene Punkte abgeglichen (31.12.)
+- STAND = Entwicklung, TEAM_TODOS = Team/Robert. Beide Listen abgeglichen: In TEAM_TODOS ergänzt sind
+  offizielle EN-Fassung der Satzungsgruppen, Beratung auf Englisch, Railway-IP-Logs, Zeitstempel-Entscheidung,
+  Wix-Test und Subdomain. „Verkürztes Mentoring" wieder offen (Frage ans Mentoring-Team).
+- Veraltete Punkte abgehakt: Repo/Railway eingerichtet, Factsheet-Links (26/26) eingetragen.
+- Keine Codeänderung.
+
 Build 9 – Auswahlgespräch, Texte freigegeben, Wissensspeicher-Link, Hover-Rahmen (31.12.)
 - Auswahlgespräch: Voraussetzungsfrage und Detailfragen entfallen (Förderwerk hat geprüft), kein Hinweis
   "übersprungen". Empfehlung Mentoring + Beratung (wenn das Gespräch bald ist) + Workshop "Auswahlverfahren
@@ -175,7 +182,7 @@ Fachlich (Team ApplicAid)
 [ ] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
     und "alle Nicht-EU = eigene Recherche" (seit Build 8 statt Beratung).
 [x] Alle Texte von Robert freigegeben (31.12., Blatt "Textprüfung"); keine review-Markierungen mehr.
-[ ] Direkte Drive-Links zu einzelnen Factsheets? Derzeit Verweis auf applicaid.org/angebot.
+[x] Direkte Drive-Links zu einzelnen Factsheets (26/26 in content/factsheets.yaml, Build 3/4).
 [ ] Englische Texte gegenlesen lassen.
 [ ] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
 
@@ -190,10 +197,10 @@ Datenschutz
     erwähnt werden muss.
 
 Technik (nächste Builds)
-[ ] Robert: privates GitHub-Repo anlegen, erster Push, Railway einrichten (Anleitung README).
+[x] Privates GitHub-Repo und Railway eingerichtet, Fragebogen ist online (seit Build 3).
 [x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
 [x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
-[ ] Team-ToDos aus TEAM_TODOS.md (Texte, Mentoring-Dauer, Logo, Podcast, fachliche Prüfung) → nächster Build.
+[ ] Team-ToDos aus TEAM_TODOS.md einarbeiten, sobald Antworten da sind (Mentoring-Dauer, Logo, Podcast, Fakten, EN).
 [ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. open_to_all: true in offers.yaml (kein Build nötig).
 [ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
 [ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
