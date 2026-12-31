@@ -390,10 +390,27 @@ function skipLink(q, label) {
   }, label));
 }
 
+// Build 9: Nach dem Fragewechsel liegt der neue Antwortknopf oft genau unter Maus/Finger und wirkte durch den
+// Hover-Rahmen wie ausgewählt. Der Rahmen gilt erst wieder, wenn die Maus sich wirklich bewegt (> 3 px);
+// auf Touch-Geräten gibt es ihn gar nicht (CSS: hover: hover und pointer: fine).
+let lastPointer = null;
+window.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") lastPointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
+function hoverGuard(list) {
+  const start = lastPointer;
+  const onMove = (e) => {
+    if (e.pointerType !== "mouse") return;
+    if (start && Math.abs(e.clientX - start.x) <= 3 && Math.abs(e.clientY - start.y) <= 3) return;
+    list.classList.remove("no-hover");
+    window.removeEventListener("pointermove", onMove);
+  };
+  window.addEventListener("pointermove", onMove, { passive: true });
+  return list;
+}
+
 function renderSingle(q, optional) {
   const L = state.lang;
   const current = state.answers[q.id];
-  const list = el("div", { class: "options", role: "group", "aria-labelledby": "q-title" });
+  const list = hoverGuard(el("div", { class: "options no-hover", role: "group", "aria-labelledby": "q-title" }));
   // Build 8: nur Optionen, deren show_if passt (z. B. „Abgeschickt“ nur mit konkretem Stipendium)
   for (const o of visibleOptions(q, resolved().answers, named())) {
     const selected = String(current) === String(o.value);
@@ -411,7 +428,7 @@ function renderMulti(q) {
   const L = state.lang;
   // Build 7: Entwurf vor bestätigter Antwort (Sprachwechsel vor „Weiter“ behält die Auswahl)
   let selected = new Set(state.drafts.multi || state.answers[q.id] || []);
-  const list = el("div", { class: "options", role: "group", "aria-labelledby": "q-title" });
+  const list = hoverGuard(el("div", { class: "options no-hover", role: "group", "aria-labelledby": "q-title" }));
   const nextBtn = el("button", { type: "button", class: "btn btn-primary", onclick: () => {
     if (!selected.size && !q.optional) return; // Build 4: Pflichtfrage
     if (selected.size) state.answers[q.id] = Array.from(selected); else delete state.answers[q.id];
@@ -548,6 +565,8 @@ function renderResult() {
       prepList(prepIds(rec, hints)),
       rec.secondary ? el("h3", { class: "also" }, ui("alsoUseful")) : null,
       rec.secondary ? offerCard(rec.secondary, offers[rec.secondary], false) : null,
+      // Build 9: weitere Angebote (z. B. Workshop Auswahlverfahren beim Auswahlgespräch)
+      (rec.also || []).map((id) => offerCard(id, offers[id], false)),
       rec.fallbackBeratung ? fallbackLine() : null,
       L === "en" && t((c.offers.contact || {}).english_note, L) ? el("p", { class: "note" }, t(c.offers.contact.english_note, L)) : null,
     ),
@@ -589,8 +608,8 @@ function renderResult() {
 // Build 8: Angebote, die in der Ansicht als Karte erscheinen
 function shownOffers(rec, limited) {
   const offers = state.content.offers.offers;
-  if (!limited) return [rec.primary, rec.secondary].filter(Boolean);
-  return [rec.primary, rec.secondary, ...Object.keys(offers)]
+  if (!limited) return [rec.primary, rec.secondary, ...(rec.also || [])].filter(Boolean); // Build 9: also
+  return [rec.primary, rec.secondary, ...(rec.also || []), ...Object.keys(offers)]
     .filter((id, i, arr) => id && arr.indexOf(id) === i && limited.allows(offers[id]));
 }
 

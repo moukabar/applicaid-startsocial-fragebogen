@@ -352,3 +352,34 @@ def test_build8_public_content(client):
     assert hidden == {"submitted", "interview"}  # Fall 2/9: nur mit konkretem Stipendium
     assert data["offers"]["offers"]["wissensspeicher"]["open_to_all"] is True
     assert data["offers"]["offers"]["wissensspeicher"]["live"] is False
+
+
+# Build 9: weitere Karten (also) und zentraler Wissensspeicher-Link (offer:)
+def test_build9_content_checks(tmp_path):
+    d = _copy(tmp_path)
+    rules = yaml.safe_load((d / "rules.yaml").read_text(encoding="utf-8"))
+    by_id = {r["id"]: r for r in rules["routing"]}
+    by_id["interview_known"]["also"] = ["workshop_selection", "mentoring", "gibt_es_nicht"]
+    next(e for e in rules["endings"] if e["id"] == "other_phase")["links"][0]["offer"] = "gibt_es_auch_nicht"
+    (d / "rules.yaml").write_text(yaml.safe_dump(rules, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    offers = yaml.safe_load((d / "offers.yaml").read_text(encoding="utf-8"))
+    next(r for r in offers["resources"] if r["id"] == "wissensspeicher")["url"] = "https://example.org"
+    (d / "offers.yaml").write_text(yaml.safe_dump(offers, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    with pytest.raises(ContentError) as e:
+        validate(d)
+    msg = str(e.value)
+    assert "interview_known.also: 'mentoring' ist schon" in msg
+    assert "interview_known.also: unbekanntes Angebot 'gibt_es_nicht'" in msg
+    assert "other_phase.link.offer: unbekanntes Angebot 'gibt_es_auch_nicht'" in msg
+    assert "offers.resources.wissensspeicher: entweder 'url' oder 'offer'" in msg
+
+
+def test_build9_wissensspeicher_link_central(client):
+    data = client.get("/api/content").json()
+    url = data["offers"]["offers"]["wissensspeicher"]["url"]
+    assert url == "https://drive.google.com/drive/folders/1bnnopIeTJpSmb0HAC3CjvmIF2p4m7rQ8"
+    assert next(r for r in data["offers"]["resources"] if r["id"] == "wissensspeicher")["url"] == url
+    ending = next(e for e in data["rules"]["endings"] if e["id"] == "other_phase")
+    assert ending["links"][0]["url"] == url
+    interview = next(r for r in data["rules"]["routing"] if r["id"] == "interview_known")
+    assert interview["also"] == ["workshop_selection"] and interview["secondary"] == "beratung"

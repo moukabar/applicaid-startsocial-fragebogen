@@ -110,7 +110,6 @@ questions:
 
           You enter your exact age – we only store your age group (e.g. 25–29).
       sources: [ue30]
-      review: true
 
   # ---------------------------------------------------------------------------
   # PRIVAT: Zielgruppe verlässt nie den Browser (Art. 9 DSGVO).
@@ -265,7 +264,6 @@ questions:
 
           Also plan early: allow about two weeks for your motivation letter, and reference letters need the longest lead time – the earlier you ask, the better.
       sources: [ratgeber]
-      review: true   # Build 4: Mentoring-Dauer (5 oder 6 Wochen?) vom Mentoring-Team bestätigen
     options:
       - value: lt6w
         label: { de: "In weniger als 6 Wochen", en: "In less than 6 weeks" }
@@ -279,10 +277,15 @@ questions:
   # ---------------------------------------------------------------------------
   # Build 6: Wer die Voraussetzungen seines Stipendiums schon geprüft hat, überspringt die Detailfragen
   # (citizenship … engagement, siehe Bedingung details_needed in rules.yaml)
+  # Build 9: Wer zum Auswahlgespräch eingeladen ist, hat die formale Prüfung des Förderwerks hinter sich →
+  # Frage entfällt (Robert, 31.12.); die Detailfragen entfallen über details_needed in rules.yaml
   - id: requirements_known
     type: single
     track: true
-    show_if: { q: knows_scholarship, in: [yes_specific] }
+    show_if:
+      all:
+        - { q: knows_scholarship, in: [yes_specific] }
+        - { not: { q: stage, in: [interview] } }
     title:
       de: "Weißt du schon sicher, dass du alle Voraussetzungen für dein Stipendium erfüllst?"
       en: "Do you already know for sure that you meet all the requirements for your scholarship?"
@@ -440,7 +443,6 @@ questions:
 
           Some make exceptions for an 'unavoidable reason' (§ 7(3) BAföG). What counts is how many semesters you had studied before changing. And: even after a late change there are options, for example the **Deutschlandstipendium**.
       sources: [fachwechsel, deutschlandstipendium]
-      review: true   # Build 8: ohne konkrete Förderwerke (Regeln ändern sich), mit Deutschlandstipendium
     options:
       - value: "no"
         label: { de: "Nein", en: "No" }
@@ -508,7 +510,6 @@ questions:
 
           This means your **first Master's** that builds on your Bachelor's (a 'consecutive' Master's) – that's not a second degree.
       sources: [master]
-      review: true   # Build 5: Zählt ein später begonnener Master mit? → Team
     options:
       - value: direct
         label: { de: "Ja, direkt im Anschluss", en: "Yes, straight after" }

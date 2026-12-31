@@ -102,6 +102,7 @@ function recOf(id, r) {
     rule: id, primary: r.primary, secondary: r.secondary || null, reason: r.reason,
     fallbackBeratung: r.fallback_beratung === true, prep: r.prep_factsheets || [],
     prepHints: r.prep_hints || [],
+    also: r.also || [], // Build 9: weitere Karten unter „Auch hilfreich“ (nur Anzeige, nicht gesendet)
   };
 }
 

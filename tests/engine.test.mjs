@@ -49,15 +49,38 @@ test("Frist < 6 Wochen → Hinweis Frist", () => {
 });
 
 // Build 8: Auswahlgespräch/abgeschickt gibt es nur mit konkretem Stipendium (Fall 2/9 unmöglich)
-test("Auswahlgespräch → Mentoring + Auswahlverfahren-Workshop; ohne konkretes Stipendium nicht wählbar", () => {
+test("Auswahlgespräch → Mentoring + Beratung + Workshop (Build 9); ohne konkretes Stipendium nicht wählbar", () => {
   const r = run({ ...base, stage: "interview" }).rec;
-  assert.deepEqual([r.rule, r.primary, r.secondary], ["interview_known", "mentoring", "workshop_selection"]);
+  assert.deepEqual([r.rule, r.primary, r.secondary], ["interview_known", "mentoring", "beratung"]);
+  assert.deepEqual(r.also, ["workshop_selection"]);
+  assert.match(r.reason.de, /mehrere Wochen/);
+  assert.match(r.reason.de, /Beratung/);
   const s = run({ ...base, stage: "submitted" }).rec;
-  assert.deepEqual([s.rule, s.primary, s.secondary], ["submitted", "mentoring", "workshop_selection"]);
+  assert.deepEqual([s.rule, s.primary, s.secondary, s.also], ["submitted", "mentoring", "workshop_selection", []]);
   // alte Antwort aus „konkretes Stipendium“ bleibt nach Wechsel auf „ein paar Ideen“ nicht hängen
   const x = run({ ...base, knows_scholarship: "some_ideas", stage: "interview" });
   assert.equal(x.clean.stage, undefined);
   assert.equal(x.rec.rule, "find_scholarship");
+});
+
+// Build 9: Einladung zum Auswahlgespräch = Voraussetzungen vom Förderwerk geprüft
+test("Auswahlgespräch: keine Voraussetzungsfrage, keine Detailfragen, kein „übersprungen“-Hinweis", () => {
+  const detail = ["requirements_known", "citizenship", "resident", "prior_degree", "subject_change", "study_mode",
+    "master_plan", "remaining_semesters", "grades", "engagement"];
+  const a = { ...base, stage: "interview", requirements_known: "no", citizenship: "non_eu", resident: "no" };
+  const { answers, visible } = resolve(questions, a, named);
+  for (const d of detail) {
+    assert.ok(!visible.some((q) => q.id === d), d);
+    assert.ok(!(d in answers), d);
+  }
+  const r = run(a);
+  assert.ok(!r.hints.includes("requirements_skipped"));
+  assert.equal(r.rec.rule, "interview_known", "Nicht-EU-Angabe wird verworfen, kein Sonderfall");
+  assert.equal(trackedAnswers(questions, answers).requirements_known, undefined);
+  // bei allen anderen Stufen bleibt die Frage
+  for (const st of ["not_started", "preparing", "submitted", "rejected"]) {
+    assert.ok(resolve(questions, { ...base, stage: st }, named).visible.some((q) => q.id === "requirements_known"), st);
+  }
 });
 
 test("Absage → Beratung + Hinweis", () => {

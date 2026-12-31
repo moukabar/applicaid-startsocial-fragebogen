@@ -186,6 +186,38 @@ def _check_rule_extras(r: dict, where: str, factsheet_ids: set[str], errors: lis
                     errors.append(f"{where}.prep_factsheets: unbekanntes Factsheet '{fid}'")
 
 
+def _check_also(r: dict, where: str, offer_ids: set[str], errors: list[str]) -> None:
+    """Build 9: weitere Angebotskarten unter „Auch hilfreich“ (nur Anzeige, nicht in der CSV)."""
+    also = r.get("also")
+    if also is None:
+        return
+    if not isinstance(also, list):
+        errors.append(f"{where}.also: braucht eine Liste")
+        return
+    seen = {r.get("primary"), r.get("secondary")}
+    for oid in also:
+        if oid not in offer_ids:
+            errors.append(f"{where}.also: unbekanntes Angebot '{oid}'")
+        elif oid in seen:
+            errors.append(f"{where}.also: '{oid}' ist schon Haupt- oder Zusatzangebot bzw. doppelt")
+        seen.add(oid)
+    if r.get("fallback_beratung") and "beratung" in also:
+        errors.append(f"{where}.fallback_beratung: Beratung ist schon als Karte (also) dabei")
+
+
+def _resolve_offer_link(item: dict, where: str, offers_map: dict, errors: list[str]) -> None:
+    """Build 9: 'offer: <id>' übernimmt den Link aus offers.yaml (eine Pflegestelle, z. B. Wissensspeicher)."""
+    oid = item.get("offer")
+    if not oid:
+        return
+    if oid not in offers_map:
+        errors.append(f"{where}.offer: unbekanntes Angebot '{oid}'")
+    elif item.get("url"):
+        errors.append(f"{where}: entweder 'url' oder 'offer' angeben, nicht beides")
+    else:
+        item["url"] = offers_map[oid].get("url", "")
+
+
 def validate(content_dir: Path = CONTENT_DIR) -> Content:
     qdata = _load_yaml("questions.yaml", content_dir)
     offers = _load_yaml("offers.yaml", content_dir)
@@ -333,6 +365,7 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
             errors.append(f"{where}: primary und secondary sind gleich")
         _check_i18n(r.get("reason"), f"{where}.reason", errors)
         _check_rule_extras(r, where, set(fs_map), errors)
+        _check_also(r, where, offer_ids, errors)
     default = rules.get("default") or {}
     if default.get("primary") not in offer_ids:
         errors.append("rules.default.primary: unbekanntes Angebot")
@@ -340,6 +373,7 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
         errors.append("rules.default.secondary: unbekanntes Angebot")
     _check_i18n(default.get("reason"), "rules.default.reason", errors)
     _check_rule_extras(default, "rules.default", set(fs_map), errors)
+    _check_also(default, "rules.default", offer_ids, errors)
     rule_ids.add("default")
 
     public_hints: set[str] = set()
@@ -397,6 +431,7 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
         _check_i18n(e.get("title"), f"{where}.title", errors)
         _check_i18n(e.get("text"), f"{where}.text", errors)
         for link in e.get("links", []):
+            _resolve_offer_link(link, f"{where}.link", offers.get("offers") or {}, errors)
             if not str(link.get("url", "")).startswith("https://"):
                 errors.append(f"{where}: Link muss mit https:// beginnen")
             _check_i18n(link.get("label"), f"{where}.link.label", errors)
@@ -441,6 +476,7 @@ def validate(content_dir: Path = CONTENT_DIR) -> Content:
     # Build 4: 'factsheet: <kennung>' übernimmt den Link aus factsheets.yaml (eine Pflegestelle,
     # kein Ersatzlink auf /angebot – fehlt der Factsheet-Link, wird der Eintrag ausgeblendet)
     for r in offers.get("resources") or []:
+        _resolve_offer_link(r, f"offers.resources.{r.get('id')}", offers.get("offers") or {}, errors)
         fid = r.get("factsheet")
         if fid:
             if fid not in fs_map:

@@ -81,7 +81,10 @@ h1:focus, h2:focus { outline: none; }
   font: inherit; color: inherit; background: var(--c-card); border: 2px solid var(--c-border);
   border-radius: 12px; padding: 14px 16px; cursor: pointer; transition: border-color .15s, background .15s;
 }
-.option:hover { border-color: var(--c-brand); }
+/* Build 9: Hover-Rahmen nur mit echter Maus und erst nach Mausbewegung (siehe hoverGuard in app.js) */
+@media (hover: hover) and (pointer: fine) {
+  .options:not(.no-hover) .option:hover { border-color: var(--c-brand); }
+}
 .option[aria-pressed="true"] { border-color: var(--c-brand); background: #eef3f9; }
 .dot, .box { flex: none; width: 20px; height: 20px; margin-top: 3px; border: 2px solid var(--c-muted); background: #fff; }
 .dot { border-radius: 50%; }

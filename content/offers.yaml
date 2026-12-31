@@ -22,7 +22,8 @@ offers:
     facts:
       - { de: "100+ Factsheets · kostenlos · jederzeit", en: "100+ factsheets · free · any time" }
     cta: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }
-    url: "https://www.applicaid.org/angebot"
+    # Build 9: einzige Pflegestelle für den Wissensspeicher-Link (Ressource und Ausstieg verweisen mit offer: darauf)
+    url: "https://drive.google.com/drive/folders/1bnnopIeTJpSmb0HAC3CjvmIF2p4m7rQ8"
     open_to_all: true
     live: false
 
@@ -77,7 +78,7 @@ resources:
     text:
       de: "Über 100 Factsheets zu Förderwerken, Fristen, Bewerbung und speziellen Lebenslagen."
       en: "Over 100 factsheets on foundations, deadlines, applications and specific life situations (mostly in German)."
-    url: "https://www.applicaid.org/angebot"
+    offer: wissensspeicher   # Build 9: Link kommt aus offers.wissensspeicher.url
   # Build 4: Podcast – Link vom Team eintragen; ohne Link wird der Eintrag nicht angezeigt
   - id: podcast
     title: { de: "ApplicAid Podcast", en: "ApplicAid podcast (German)" }

@@ -21,11 +21,14 @@ routing:
       all:
         - { q: stage, in: [interview] }
         - { q: knows_scholarship, in: [yes_specific] }
+    # Build 9: Beratung als zweites Angebot (kurzfristiger verfügbar, wenn das Gespräch bald ist),
+    # Workshop "Auswahlverfahren trainieren" bleibt als dritte Karte (also); Text von Robert freigegeben 31.12.
     primary: mentoring
-    secondary: workshop_selection
+    secondary: beratung
+    also: [workshop_selection]
     reason:
-      de: "Dein Auswahlgespräch steht an. Eine Mentor:in, die oft genau dieses Stipendium bekommen hat, bereitet dich gezielt vor – und im Workshop übst du zusätzlich Einzelgespräch und Gruppendiskussion."
-      en: "Your interview is coming up. A mentor – often someone who received exactly this scholarship – can prepare you specifically – and in the workshop you also practise interviews and group discussions."
+      de: "Dein Auswahlgespräch steht an. Hast du bis dahin noch mehrere Wochen Zeit, bereitet dich eine Mentor:in, die oft genau dieses Stipendium bekommen hat, gezielt vor. Ist das Gespräch schon bald, buch lieber eine Beratung – die bekommst du kurzfristiger."
+      en: "Your interview is coming up. If you still have several weeks until then, a mentor – often someone who received exactly this scholarship – will prepare you specifically. If the interview is soon, better book a consultation – you can get one at shorter notice."
 
   # 2) Absage → Beratung (+ Auswahlverfahren-Workshop)
   - id: rejected
@@ -54,8 +57,9 @@ routing:
     fallback_beratung: true
     prep_hints: [non_eu_resident, non_eu_international, resident_unsure, age_30_plus, part_time, phd, abroad]
     reason:
-      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die du gut selbst klären kannst: In unserem Wissensspeicher findest du Factsheets genau dazu. Besorg dir zuerst alle Informationen – danach kann dich eine Mentor:in durch die Bewerbung begleiten."
-      en: "Your situation has some specifics (see pointers below) that you can clarify yourself: our knowledge base has factsheets on exactly that. Gather all the information first – after that a mentor can guide you through the application."
+      # Build 9: deutlich machen, dass das Mentoring mit geklärten Infos besser geht (Robert, Textprüfung)
+      de: "Deine Situation hat Besonderheiten (siehe Hinweise unten), die du gut selbst klären kannst: In unserem Wissensspeicher findest du Factsheets genau dazu. Wenn du dir zuerst alle Informationen besorgst, kann dich eine Mentor:in danach viel gezielter durch die Bewerbung begleiten."
+      en: "Your situation has some specifics (see pointers below) that you can clarify yourself: our knowledge base has factsheets on exactly that. If you gather all the information first, a mentor can then guide you through the application much more effectively."
 
   # 5) Bewerbung abgeschickt (nur mit konkretem Stipendium möglich) → Mentoring + Auswahlverfahren-Workshop
   - id: submitted
@@ -69,7 +73,6 @@ routing:
   # 6) Konkretes Stipendium im Blick → Mentoring
   # Build 7: Frist unter 6 Wochen → eigener Text; Build 8: ohne Garantie, + Beratung
   - id: mentoring_short
-    review: true
     when:
       all:
         - { q: knows_scholarship, in: [yes_specific] }
@@ -160,7 +163,6 @@ endings:
 
   - id: other_phase
     track: true
-    review: true
     when: { q: phase, in: [other] }
     title: { de: "Danke für dein Interesse!", en: "Thanks for your interest!" }
     text:
@@ -174,7 +176,8 @@ endings:
         You'll find general information about scholarships in our knowledge base (mostly in German). Not sure whether your situation might fit after all? Feel free to book a consultation.
     # Build 7: zusätzlich Link zur Beratung (Team-Feedback: Kontaktmöglichkeit, aber kein E-Mail-Link)
     links:
-      - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, url: "https://www.applicaid.org/angebot" }
+      # Build 9: Link aus offers.wissensspeicher.url (eine Pflegestelle)
+      - { label: { de: "Zum Wissensspeicher", en: "Go to the knowledge base" }, offer: wissensspeicher }
       - { label: { de: "Beratungstermin finden", en: "Find a consultation slot" }, url: "https://www.applicaid.org/stipendienberatung" }
 
 # =============================================================================
@@ -184,7 +187,6 @@ endings:
 # live: false (offers.yaml). Geht vor dem Selbsthilfe-Ergebnis. Gesendet wird dasselbe wie bei allen.
 # =============================================================================
 under_18_result:
-  review: true   # Formulierung vom Team bestätigen lassen (Jugendschutz)
   when: { q: age, lte: 17 }
   title: { de: "Schön, dass du dich schon jetzt informierst!", en: "Great that you're looking into this already!" }
   text:
@@ -209,7 +211,6 @@ under_18_result:
 # Gesendet wird genau dasselbe wie bei allen anderen (Empfehlung wird ohne Zielgruppe berechnet).
 # =============================================================================
 self_help:
-  review: true   # Text vom Team bestätigen lassen (Satzung, Multiplikator-Hinweis)
   when:
     all:
       - { q: target_group, answered: true }
@@ -258,8 +259,12 @@ conditions:
       - { q: target_group, includes: careleaver }
       - { q: target_group, includes: other_hurdles }
   # Build 6: Detailfragen nur, wenn die Voraussetzungen nicht schon geprüft sind (requirements_known)
+  # Build 9: auch bei Einladung zum Auswahlgespräch entfallen die Detailfragen (Voraussetzungen sind geprüft)
   details_needed:
-    not: { q: requirements_known, in: ["yes"] }
+    not:
+      any:
+        - { q: requirements_known, in: ["yes"] }
+        - { q: stage, in: [interview] }
   # Build 8: Sonderfälle aufgeteilt. Bewusst OHNE die private Frage "resident",
   # damit die gesendete Empfehlung keine Rückschlüsse auf den Aufenthaltsstatus zulässt.
   # „Gespräch“: Förderfähigkeit unklar, viele Ausnahmen → Beratung
@@ -298,7 +303,6 @@ hints:
       de: "Frag sofort nach Gutachten oder Empfehlungsschreiben: Sie brauchen den meisten Vorlauf. Plane den Rest deiner Bewerbung rückwärts von der Frist aus."
       en: "Ask for reference letters right away: they need the longest lead time. Plan the rest of your application backwards from the deadline."
     sources: [ratgeber]
-    review: true   # Build 4: Mentoring-Dauer vom Mentoring-Team bestätigen
 
   - id: second_degree
     when: { q: prior_degree, in: [second] }
@@ -326,7 +330,6 @@ hints:
       de: "Nach einem Wechsel ab dem 4. Semester oder im Master fördern viele Förderwerke in der Regel nicht mehr. Manche machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Welche Regeln für welches Förderwerk gelten, steht im Factsheet unten – lies es, bevor du dich bewirbst. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
       en: "After a change from the 4th semester or during the Master's, many foundations usually no longer fund you. Some make exceptions for an 'unavoidable reason' under § 7(3) BAföG. Which rules apply to which foundation is in the factsheet below – read it before you apply. The Deutschlandstipendium and other foundations may still fit."
     sources: [fachwechsel]
-    review: true
 
   - id: subject_change_mid
     when: { q: subject_change, in: [mid] }
@@ -336,7 +339,6 @@ hints:
       de: "Manche Förderwerke ziehen die Grenze schon nach zwei oder drei Semestern, andere erst später. Welche Regel für dein Wunsch-Förderwerk gilt, steht im Factsheet unten – prüf sie genau, bevor du dich bewirbst. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen."
       en: "Some foundations draw the line after just two or three semesters, others later. Which rule applies to your preferred foundation is in the factsheet below – check it carefully before you apply. The Deutschlandstipendium and other foundations may still fit."
     sources: [fachwechsel]
-    review: true
 
   - id: few_semesters_left
     when:
@@ -359,7 +361,6 @@ hints:
 
   # Build 6: Detailfragen übersprungen → kurzer Hinweis, dass Hinweise zu Voraussetzungen fehlen
   - id: requirements_skipped
-    review: true
     when: { q: requirements_known, in: ["yes"] }
     title: { de: "Du hast die Voraussetzungen übersprungen", en: "You skipped the requirements" }
     text:
@@ -369,7 +370,6 @@ hints:
 
   # Build 5: Bachelor ohne feste Master-Pläne und wenig Regelstudienzeit → Master kann Zeitfenster verlängern
   - id: master_extends_window
-    review: true
     when:
       all:
         - { q: master_plan, in: [unsure] }
@@ -413,7 +413,6 @@ hints:
       de: "Die meisten Begabtenförderungswerke haben keine feste Altersgrenze, erwarten aber oft eine Begründung, warum du (jetzt) studierst. Feste Grenzen gibt es z. B. bei der Konrad-Adenauer-Stiftung (35 bei Förderbeginn) und der Hans-Böckler-Stiftung (45 bei Ausbildungsbeginn); Villigst verlangt ab 35 einen Sonderantrag. Für Berufserfahrene gibt es das Aufstiegsstipendium, und BAföG ist inzwischen bis 45 möglich."
       en: "Most of the 13 foundations have no fixed age limit but often expect you to explain why you're studying (now). Fixed limits exist e.g. at Konrad-Adenauer-Stiftung (35 when funding starts) and Hans-Böckler-Stiftung (45 when studies start); Villigst requires a special application from 35. The 'Aufstiegsstipendium' is aimed at people with work experience, and BAföG is now possible up to 45."
     sources: [ue30]
-    review: true
 
   - id: citizenship_eu
     when: { q: citizenship, in: [eu] }
@@ -452,7 +451,6 @@ hints:
   # Build 7: Aufenthaltsstatus unklar → Förderberechtigung klären statt Hinweis für internationale Studierende
   - id: resident_unsure
     private: true   # hängt von der privaten Frage "resident" ab → ID wird nie gesendet
-    review: true
     when:
       all:
         - { q: citizenship, in: [non_eu] }
@@ -460,8 +458,9 @@ hints:
     title: { de: "Kläre, ob du als Bildungsinländer:in giltst", en: "Find out whether you count as a 'Bildungsinländer'" }
     text:
     # Build 8: Tipps zum Selbst-Herausfinden statt „in der Beratung klären“ (Robert, Textprüfung)
-      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen. Kläre das, bevor du dich bewirbst oder eine Beratung buchst."
-      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. How to find out: your residence permit or its supplementary sheet usually states the legal section it was issued under – compare it with the three points in the question. Still unclear? The immigration office or your university's International Office can tell you. Clarify this before you apply or book a consultation."
+    # Build 9: nur noch Empfehlung, die Beratung geht auch ohne Klärung (Robert, Textprüfung)
+      de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen. Wir empfehlen, das vor deiner Bewerbung zu klären – eine Beratung kannst du aber auch so buchen."
+      en: "This determines where you can apply: 'Bildungsinländer' can apply to the foundations already during their Bachelor's, otherwise most only fund the Master's. How to find out: your residence permit or its supplementary sheet usually states the legal section it was issued under – compare it with the three points in the question. Still unclear? The immigration office or your university's International Office can tell you. We recommend clarifying this before you apply – but you can book a consultation either way."
     # Build 7: Fassung fürs Selbsthilfe-Ergebnis – ohne Verweis auf persönliche Angebote
     self_help_text:
       de: "Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen."

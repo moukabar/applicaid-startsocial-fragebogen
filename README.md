@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 8.1)
+# ApplicAid – Stipendien-Orientierung (Build 9)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -70,6 +70,13 @@ Neue Felder an Empfehlungsregeln:
 
 Optionen können ein eigenes `show_if` haben (`visibleOptions` in `engine.js`): „Abgeschickt“ und „Auswahlgespräch“ gibt es nur mit konkretem Stipendium. Eine ausgeblendete Antwort wird beim Zurückgehen verworfen. Neues Angebot `wissensspeicher` (`open_to_all: true`, `live: false`); als Karte gezeigt, entfällt der gleichnamige Link unter „Zum Weiterlesen“.
 
+**Seit Build 9:**
+- Wer zum Auswahlgespräch eingeladen ist, bekommt die Voraussetzungsfrage und die neun Detailfragen nicht mehr (Bedingungen in `questions.yaml → requirements_known.show_if` und `rules.yaml → conditions.details_needed`). Das Förderwerk hat die Voraussetzungen dann schon geprüft.
+- Regeln können mit `also: [angebot]` weitere Karten unter „Außerdem sinnvoll“ zeigen. Beim Auswahlgespräch sind das Mentoring + Beratung + Workshop „Auswahlverfahren trainieren“. In der CSV stehen weiter nur Haupt- und Zusatzangebot; Klicks auf die weiteren Karten erscheinen als `cta`.
+- Der Wissensspeicher-Link steht nur noch einmal: `offers.yaml → offers.wissensspeicher.url`. Die Ressource und der Ausstieg „Etwas anderes“ verweisen mit `offer: wissensspeicher` darauf (geht für jedes Angebot).
+- Antwortknöpfe haben einen Hover-Rahmen nur noch mit echter Maus, und nach einem Fragewechsel erst wieder, wenn die Maus sich bewegt. Vorher wirkte der neue Knopf unter Maus oder Finger wie ausgewählt.
+- Alle Texte sind von Robert freigegeben, es gibt keine `review: true`-Markierungen mehr. Neue Entwürfe bekommen sie wieder.
+
 **Caching (seit Build 8.1):** `/api/` und `/admin/` werden nie zwischengespeichert (`no-store`). Die Seite und alle Dateien unter `/static/` muss der Browser bei jedem Aufruf kurz prüfen (`no-cache`, über ETag meist eine 304-Antwort ohne Download). So sehen alle nach einem Deploy sofort den neuen Stand.
 
 **Ergebnis als PDF (seit Build 6):** Der Button öffnet den Druckdialog des Browsers („Als PDF sichern“). Das Drucklayout klappt alle Hinweise auf, schreibt Links aus, setzt das Datum oben hin und blendet Buttons aus.
@@ -85,7 +92,7 @@ Alle Texte und Regeln stehen in `content/`:
 | Datei | Inhalt |
 |---|---|
 | `questions.yaml` | Fragen, Antwortoptionen, Erklärtexte („Was heißt das?“), Sichtbarkeitsregeln; seit Build 5 Fragetitel je nach früheren Antworten (`title_variants`) und Master-Feld der Rechenhilfe nur bei Bedarf (`calculator_master_if`) |
-| `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt; seit Build 8 mit `fallback_beratung`, `prep_factsheets`, `prep_hints`), Hinweise (alle passenden werden gezeigt), `self_help` und `under_18_result` (nur Anzeige) |
+| `rules.yaml` | Empfehlungslogik (erste passende Regel gewinnt; seit Build 8 mit `fallback_beratung`, `prep_factsheets`, `prep_hints`, seit Build 9 `also`), Hinweise (alle passenden werden gezeigt), `self_help` und `under_18_result` (nur Anzeige) |
 | `offers.yaml` | Beratung, Mentoring, Workshops, Wissensspeicher: Texte, Links, Disclaimer; `open_to_all` (auch im Selbsthilfe-Ergebnis), `live` (`false` = auch unter 18); Logo (`branding.logo`), Podcast-Link (`resources` → `podcast`), Kontaktzeile (`contact.email`, leer = ausgeblendet). Ressourcen können mit `factsheet: <kennung>` den Link aus `factsheets.yaml` übernehmen |
 | `factsheets.yaml` | Quellen (Factsheets) mit optionalem direktem Link, sortiert nach Häufigkeit der Zitate |
 

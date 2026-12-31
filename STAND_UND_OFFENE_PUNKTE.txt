@@ -1,9 +1,25 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 8.1 (31.12.2026)
+Letzte Aktualisierung: Build 9 (31.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 9 – Auswahlgespräch, Texte freigegeben, Wissensspeicher-Link, Hover-Rahmen (31.12.)
+- Auswahlgespräch: Voraussetzungsfrage und Detailfragen entfallen (Förderwerk hat geprüft), kein Hinweis
+  "übersprungen". Empfehlung Mentoring + Beratung (wenn das Gespräch bald ist) + Workshop "Auswahlverfahren
+  trainieren" als dritte Karte (neues Regel-Feld also, nur Anzeige). Neuer Begründungstext (Robert).
+- Alle Texte in der Textprüfung auf "passt" (Robert): alle 15 review-Markierungen entfernt. Zwei Texte
+  angepasst: Bildungsinländer:in (Klärung nur empfohlen, Beratung geht auch so) und Sonderfall "eigene
+  Recherche" (Mentoring geht mit geklärten Infos gezielter).
+- Wissensspeicher-Link zentral in offers.wissensspeicher.url (Drive-Ordner); Ressource und Ausstieg
+  "Etwas anderes" verweisen mit offer: darauf.
+- Fehler: Rahmen um die Antwort blieb beim Fragewechsel stehen. Ursache: Hover-Stil (.option:hover) – der
+  neue Knopf lag unter Maus/Finger (Touch hält Hover fest). Lösung: Hover nur bei (hover: hover) und
+  (pointer: fine), nach Fragewechsel erst nach echter Mausbewegung (> 3 px).
+- Inhaltsprüfung: also (bekannte Angebote, keine Doppelung), offer: (bekanntes Angebot, nicht mit url).
+- Tests: 47 pytest-Tests (+2), 33 Node-Tests (+1 neu, 1 angepasst). Browser-Check: Auswahlgespräch mit
+  8 Fragen und 3 Karten, Ausstieg-Link zum Drive-Ordner, Hover nach Klick weg und nach Bewegung wieder da.
+
 Build 8.1 – Browser-Cache (31.12.; entwickelt als 7.1, nie separat deployt)
 - Fehler: Nach dem Deploy von Build 7 zeigte der Browser noch den alten Fragenzähler. Ursache: Seite und
   /static/-Dateien hatten keine Cache-Anweisung → Browser nutzten alte Dateien weiter (heuristisches Caching).
@@ -152,14 +168,13 @@ Build 1 – Lokale Demo
 OFFENE PUNKTE
 ==========================================================================
 Fachlich (Team ApplicAid)
-[ ] Texte mit "review: true" prüfen (Altersgrenzen, Fachwechsel-Regeln in questions.yaml/rules.yaml).
+[x] Texte mit "review: true" geprüft – seit Build 9 keine Markierungen mehr (Fakten-Prüfung siehe TEAM_TODOS).
 [ ] Widerspruch Hanns-Seidel-Stiftung klären: "Grundlegende Informationen" nennt eine Altersgrenze
     von 32 Jahren, "Förderung für Personen über 30" sagt "Keine Angabe". Bis zur Klärung
     nennt das Tool für HSS keine Altersgrenze.
 [ ] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
     und "alle Nicht-EU = eigene Recherche" (seit Build 8 statt Beratung).
-[ ] Neue Texte aus Build 8 freigeben (review): Unter-18-Ergebnis, Begründungen special_case_talk/_research,
-    resident_unsure (Tipps), mentoring_short (ohne Garantie), Wissensspeicher-Karte.
+[x] Alle Texte von Robert freigegeben (31.12., Blatt "Textprüfung"); keine review-Markierungen mehr.
 [ ] Direkte Drive-Links zu einzelnen Factsheets? Derzeit Verweis auf applicaid.org/angebot.
 [ ] Englische Texte gegenlesen lassen.
 [ ] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
@@ -203,4 +218,6 @@ NICHT AUTOMATISCH GETESTET (bitte manuell prüfen)
 - Build 8: Optionen "Abgeschickt"/"Auswahlgespräch" verschwinden, wenn man zurückgeht und von "konkretes
   Stipendium" auf "ein paar Ideen" wechselt (Logik getestet, Klickweg nicht)
 - Build 8: Unter-18-Ergebnis in EN
+- Build 9: Hover-Rahmen am echten iPhone/iPad (Antwort antippen → bei der nächsten Frage nichts umrandet)
+- Build 9: Wissensspeicher-Drive-Ordner im privaten Fenster öffnen (Freigabe "Jeder mit dem Link")
 - Build 8: Fachwechsel-Hinweise verweisen auf "das Factsheet unten" – Quellenlink unter dem Hinweis prüfen

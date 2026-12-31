@@ -75,6 +75,14 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | Antwortoption fehlt unerwartet | Option hat ein `show_if` in `questions.yaml` (z. B. „Abgeschickt“/„Auswahlgespräch“ nur mit konkretem Stipendium). |
 | CSV zeigt kein `ended under_18` mehr | Gewollt: Unter 18 ist seit Build 8 ein normales Ergebnis (`complete`). Auswertung über die Altersgruppe `u18` in `a_age`. |
 
+## Auswahlgespräch, weitere Karten, zentrale Links, Hover (seit Build 9)
+| Problem | Lösung |
+|---|---|
+| Beim Auswahlgespräch kommen doch Detailfragen | `questions.yaml → requirements_known.show_if` und `rules.yaml → conditions.details_needed` prüfen (beide nennen `stage: interview`). |
+| Dritte Karte fehlt oder ist doppelt | `also: [...]` an der Regel in `rules.yaml`. Die Inhaltsprüfung meldet unbekannte oder doppelte Angebote. |
+| Wissensspeicher-Link ändern | Nur `offers.yaml → offers.wissensspeicher.url` ändern. Ressource und Ausstieg übernehmen ihn über `offer: wissensspeicher`. |
+| Antwort wirkt nach dem Fragewechsel umrandet | Hover-Stil in `styles.css` (nur `hover: hover` + `pointer: fine`, Klasse `no-hover`) und `hoverGuard` in `app.js` prüfen. |
+
 **Datensicherung:** Die CSV unter `/admin/export.csv?token=…` regelmäßig herunterladen, z. B. wöchentlich während der Testphase.
 
 ## Datenbankschema

@@ -1,12 +1,11 @@
 # ApplicAid Orientierungs-Fragebogen – Team-ToDos
 
-**Stand:** Build 8 (31.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
+**Stand:** Build 9 (31.12.2026) · **Rückmeldung bitte an:** Robert · **bis:** [Datum]
 
-Die Builds 4 bis 8 setzen euer Feedback um, soweit das ohne Zuarbeit ging. Zuletzt in Build 8:
-- weniger Empfehlungen zur Beratung,
-- Mentoring vor Workshop bei konkretem Stipendium,
-- Sonderfälle mit Wissensspeicher und Vorbereitungsliste,
-- unter 18 ein eigenes Ergebnis statt Abbruch.
+Die Builds 4 bis 9 setzen euer Feedback um, soweit das ohne Zuarbeit ging. Zuletzt:
+- Build 8: weniger Empfehlungen zur Beratung, Mentoring vor Workshop bei konkretem Stipendium, Sonderfälle mit Wissensspeicher und Vorbereitungsliste, unter 18 ein eigenes Ergebnis statt Abbruch.
+- Build 9: Beim Auswahlgespräch entfallen die Voraussetzungsfragen; empfohlen werden Mentoring, Beratung (wenn das Gespräch bald ist) und der Workshop „Auswahlverfahren trainieren“. Wissensspeicher-Link zeigt auf den Drive-Ordner.
+- **Texte:** Robert hat am 31.12. alle Texte freigegeben (Blatt „Textprüfung“); die Markierung „fachlich noch zu prüfen“ ist überall entfernt. Mit [x] markierte Punkte unten sind dadurch erledigt – Anmerkungen vom Team sind trotzdem willkommen.
 
 Für die Punkte unten braucht es euch. Wo ein Entwurf steht: Passt er, reicht ein „ok“, sonst bitte die neue Formulierung schicken. Alles fließt in den nächsten Build ein.
 
@@ -24,7 +23,7 @@ Wer jünger als 18 ist, beantwortet alle Fragen und sieht oben auf der Ergebniss
 > Das steht dir offen: [Karte: Wissensspeicher]
 
 Darunter stehen alle passenden Hinweise in der Fassung ohne Verweis auf Beratung oder Mentoring. Live-Angebote gibt es nicht, auch keinen Beratungs-Link.
-- [ ] Formulierung freigeben oder ersetzen
+- [x] Formulierung freigegeben (Robert, 31.12.)
 - Das frühere Angebot „gemeinsam mit den Eltern in die Beratung“ ist entfallen (Entscheidung Robert, 31.12.).
 
 ### 1.2 Selbsthilfe-Ergebnis (ersetzt den Ausstieg „keine Zielgruppe laut Satzung“)
@@ -35,7 +34,7 @@ Wer bei der Zielgruppen-Frage „Nichts davon trifft zu“ wählt, beantwortet s
 > Unsere persönlichen Angebote wie Beratung und Mentoring richten sich laut Vereinssatzung an Menschen, die auf ihrem Bildungsweg besondere Hürden erleben – zum Beispiel als Erste in der Familie an der Hochschule, mit Fluchterfahrung oder mit wenig Geld.
 > **Kennst du jemanden, für den das passt?** Dann erzähl gern von ApplicAid – das hilft uns sehr.
 
-- [ ] Formulierung freigeben oder ersetzen
+- [x] Formulierung freigegeben (Robert, 31.12.)
 - [ ] Die Zielgruppen-Frage nutzt jetzt die neun Gruppen im Wortlaut der Satzung (von Robert geliefert). „Ich habe ein Kind“ ist entfallen und damit auch der Hinweis „Studieren mit Kind“. Soll der Hinweis über eine eigene Frage zurückkommen?
 - [ ] Sechs Hinweise haben im Selbsthilfe-Ergebnis eine Fassung ohne Verweis auf Beratung/Mentoring (z. B. „Deine Frist ist bald“ ohne „melde dich zum Mentoring an“). Diese Fassungen stehen in `content/rules.yaml` unter `self_help_text` – bitte bei Gelegenheit mitlesen.
 
@@ -46,7 +45,7 @@ Wer bei der Zielgruppen-Frage „Nichts davon trifft zu“ wählt, beantwortet s
 >
 > [Buttons: Zum Wissensspeicher · Beratungstermin finden]
 
-- [ ] Formulierung freigeben oder ersetzen (neu seit Build 7: Satz und Button zur Beratung)
+- [x] Formulierung freigegeben (Robert, 31.12.)
 
 ---
 
@@ -58,7 +57,7 @@ Wer bei der Zielgruppen-Frage „Nichts davon trifft zu“ wählt, beantwortet s
   - in der Antwortoption „in weniger als 6 Wochen“,
   - in der Empfehlungsregel bei Fristen über 6 Monaten.
 - [ ] **Fristfrage prüfen:** „Wann endet die Bewerbungsfrist?“ mit den Antworten „weniger als 6 Wochen“, „6 Wochen bis 6 Monate“, „mehr als 6 Monate“ und „weiß ich nicht“. Wie geht ihr mit knappen Fristen um?
-- [ ] **Verkürztes Mentoring (seit Build 8 ohne Garantie, Beratung als Zusatzangebot):** Bei konkretem Stipendium und Frist unter 6 Wochen bleibt Mentoring die Empfehlung. Stimmt das so, und was kann ein verkürztes Mentoring tatsächlich leisten?
+- [x] **Verkürztes Mentoring (Text freigegeben, Robert 31.12.; offen fürs Mentoring-Team: was kann es leisten?):** Bei konkretem Stipendium und Frist unter 6 Wochen bleibt Mentoring die Empfehlung. Stimmt das so, und was kann ein verkürztes Mentoring tatsächlich leisten?
   > Deine Frist ist knapp – ein Mentoring kann sich trotzdem lohnen. Wir können nicht garantieren, dass sich so kurzfristig eine passende Mentor:in findet, geben aber unser Bestes. Klappt es, konzentriert ihr euch in der verbleibenden Zeit auf das Wichtigste: dein Motivationsschreiben und deinen Lebenslauf. Melde dich am besten sofort an.
 - Seit Build 8 heißt es überall: eine Mentor:in, die **oft** genau dieses Stipendium bekommen hat.
 - [ ] Für später notiert: In Connect entfällt der Hinweis zur Dauer, weil die Mentoring-Dauer dort individuell ist.
@@ -82,24 +81,24 @@ Diese Aussagen stammen aus den Factsheets, sind aber noch nicht gegengeprüft. B
   - Neuer Hinweis für Bachelor-Studierende, die noch nicht wissen, ob sie einen Master machen, und höchstens 3 Semester übrig haben – passt der Text?
     > **Ein Master kann dein Zeitfenster verlängern**
     > Entscheidest du dich für einen Master direkt nach dem Bachelor, zählen seine Semester bei der Regelstudienzeit mit. Dann bist du oft wieder im Zeitfenster, das die meisten Förderwerke verlangen (meist 2–5 Semester). Wenn du unsicher bist, besprich das in der Beratung.
-- [ ] **Neu seit Build 6 – Voraussetzungen überspringen:** Wer ein bestimmtes Stipendium im Blick hat und „Ich weiß sicher, dass ich alle Voraussetzungen erfülle“ wählt, überspringt die Fragen zu Staatsangehörigkeit, Vorstudium, Fachwechsel, Studienform, Regelstudienzeit, Noten und Engagement.
+- [ ] **Voraussetzungen überspringen (Build 6; seit Build 9 entfallen die Fragen auch bei Einladung zum Auswahlgespräch):** Wer ein bestimmtes Stipendium im Blick hat und „Ich weiß sicher, dass ich alle Voraussetzungen erfülle“ wählt, überspringt die Fragen zu Staatsangehörigkeit, Vorstudium, Fachwechsel, Studienform, Regelstudienzeit, Noten und Engagement.
   - Ist es okay, dass dann auch Sonderfälle (z. B. Zweitstudium, Nicht-EU) nicht mehr zur **Beratung** führen, sondern je nach Stand zu Mentoring oder Workshop?
   - Passt der Hinweis auf der Ergebnisseite?
     > **Du hast die Voraussetzungen übersprungen**
     > Weil du die Voraussetzungen deines Stipendiums schon geprüft hast, fehlen hier Hinweise etwa zu Regelstudienzeit, Zweitstudium oder Staatsangehörigkeit. Bist du dir doch unsicher? Der Große Stipendienratgeber erklärt, worauf Förderwerke achten – oder du gehst zurück und beantwortest die Fragen.
-- [ ] **Aufenthaltsstatus „Bin mir nicht sicher“ (seit Build 8 mit Tipps zur eigenen Klärung):** Passt der Text, stimmt der Tipp mit dem Paragraphen auf dem Aufenthaltstitel?
+- [x] **Aufenthaltsstatus „Bin mir nicht sicher“ (freigegeben, Robert 31.12.; seit Build 9 nur noch Empfehlung, Beratung geht auch so):** Passt der Text, stimmt der Tipp mit dem Paragraphen auf dem Aufenthaltstitel?
   > **Kläre, ob du als Bildungsinländer:in giltst**
-  > Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen. Kläre das, bevor du dich bewirbst oder eine Beratung buchst.
-- [ ] **Neu seit Build 8 – Sonderfälle aufgeteilt:**
+  > Davon hängt ab, wo du dich bewerben kannst: Bildungsinländer:innen stehen die Begabtenförderungswerke schon im Bachelor offen, sonst fördern die meisten erst ab dem Master. So findest du es heraus: Auf deinem Aufenthaltstitel bzw. dem Zusatzblatt steht meist, nach welchem Paragraphen er erteilt wurde – vergleiche das mit den drei Punkten aus der Frage. Unklar? Die Ausländerbehörde oder das International Office deiner Hochschule kann es dir sagen. Wir empfehlen, das vor deiner Bewerbung zu klären – eine Beratung kannst du aber auch so buchen.
+- [x] **Sonderfälle aufgeteilt (Build 8, Texte freigegeben von Robert 31.12.):**
   - **Gespräch** (Zweitstudium, später Fachwechsel, höchstens 1 Semester übrig) → Beratung + Wissensspeicher, dazu die Liste „Das hilft dir bei der Vorbereitung“ mit den passenden Factsheets:
     > Deine Situation hat Besonderheiten (siehe Hinweise unten), die wir zuerst gemeinsam klären sollten – danach kann dich eine Mentor:in durch die Bewerbung begleiten. Lies dir vorher die Factsheets unten durch: Dann können wir im Gespräch gezielt klären, was für dich gilt.
   - **Eigene Recherche** (Nicht-EU, ab 35, Teilzeit/berufsbegleitend, Promotion, Ausland) → Wissensspeicher mit Vorbereitungsliste; darunter klein „Bleiben danach Fragen offen? Dann buche eine Beratung“:
-    > Deine Situation hat Besonderheiten (siehe Hinweise unten), die du gut selbst klären kannst: In unserem Wissensspeicher findest du Factsheets genau dazu. Besorg dir zuerst alle Informationen – danach kann dich eine Mentor:in durch die Bewerbung begleiten.
+    > Deine Situation hat Besonderheiten (siehe Hinweise unten), die du gut selbst klären kannst: In unserem Wissensspeicher findest du Factsheets genau dazu. Wenn du dir zuerst alle Informationen besorgst, kann dich eine Mentor:in danach viel gezielter durch die Bewerbung begleiten.
   - Ist die Zuordnung der Sonderfälle zu „Gespräch“ und „eigene Recherche“ so richtig?
 - [ ] **Fachwechsel (seit Build 8 allgemein):** Erklärung und Hinweise nennen keine konkreten Förderwerke mehr, sondern verweisen auf das Factsheet „Studienfachwechsel & Zweitstudium“ und aufs Deutschlandstipendium. Bitte prüfen, ob das Factsheet aktuell ist – es trägt jetzt die Details. Beispiel (Wechsel ab dem 4. Semester):
   > **Später Fachwechsel: Viele Förderwerke schließen das aus**
   > Nach einem Wechsel ab dem 4. Semester oder im Master fördern viele Förderwerke in der Regel nicht mehr. Manche machen Ausnahmen bei einem „unabweisbaren Grund“ nach § 7 Abs. 3 BAföG. Welche Regeln für welches Förderwerk gelten, steht im Factsheet unten – lies es am besten vor der Beratung. Das Deutschlandstipendium und andere Stiftungen können weiterhin passen.
-- [ ] **Begründungstext** bei „Förderung in Schule oder Ausbildung“ (seit Build 8 Workshop + Wissensspeicher, Beratung nur als kleine Zeile): „Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop ‚Stipendien 101‘ lernst du, wie du passende findest – und im Wissensspeicher findest du Übersichten zum Nachlesen.“ Passt das?
+- [x] **Begründungstext** (freigegeben, Robert 31.12.) bei „Förderung in Schule oder Ausbildung“ (seit Build 8 Workshop + Wissensspeicher, Beratung nur als kleine Zeile): „Auch für die Schulzeit und die Ausbildung gibt es Stipendien und Förderprogramme. Im Workshop ‚Stipendien 101‘ lernst du, wie du passende findest – und im Wissensspeicher findest du Übersichten zum Nachlesen.“ Passt das?
 - [ ] **Mit echten Fällen testen:** 3–5 typische Fälle aus euren Beratungen durchklicken. Stimmt die Empfehlung jeweils?
 - [ ] Optional: die englischen Texte gegenlesen (URL mit `?lang=en`), auch den neuen Einleitungstext
 
