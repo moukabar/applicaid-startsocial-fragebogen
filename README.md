@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 9.1)
+# ApplicAid – Stipendien-Orientierung (Build 10)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -69,6 +69,8 @@ Neue Felder an Empfehlungsregeln:
 - `prep_factsheets: [kennung]` und `prep_hints: [hinweis-id]` füllen die Liste „Das hilft dir bei der Vorbereitung“. Aus `prep_hints` werden die Quellen der angezeigten Hinweise übernommen, sodass nur Factsheets zum Sonderfall in der Liste stehen.
 
 Optionen können ein eigenes `show_if` haben (`visibleOptions` in `engine.js`): „Abgeschickt“ und „Auswahlgespräch“ gibt es nur mit konkretem Stipendium. Eine ausgeblendete Antwort wird beim Zurückgehen verworfen. Neues Angebot `wissensspeicher` (`open_to_all: true`, `live: false`); als Karte gezeigt, entfällt der gleichnamige Link unter „Zum Weiterlesen“.
+
+**Seit Build 10:** Farben aus dem ApplicAid-Logo (`styles.css → :root`: Navy `#3a455b`, Orange `#f4772e`), Podcast-Link unter „Zum Weiterlesen“. Das Logo selbst ist bewusst nicht eingebunden, weil die einbettende Seite es zeigt (`offers.yaml → branding.logo` bleibt leer, die Option bleibt erhalten).
 
 **Seit Build 9:**
 - Wer zum Auswahlgespräch eingeladen ist, bekommt die Voraussetzungsfrage und die neun Detailfragen nicht mehr (Bedingungen in `questions.yaml → requirements_known.show_if` und `rules.yaml → conditions.details_needed`). Das Förderwerk hat die Voraussetzungen dann schon geprüft.

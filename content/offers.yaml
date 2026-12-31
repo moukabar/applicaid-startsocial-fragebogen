@@ -85,7 +85,8 @@ resources:
     text:
       de: "Zum Anhören: Stipendien, Bewerbung und Erfahrungen."
       en: "To listen to: scholarships, applications and experiences."
-    url: ""
+    # Build 10: Link vom Team (ohne Spotify-Teilen-Kennung ?si=…)
+    url: "https://open.spotify.com/show/4HSq45nwCVFPUgqwm72gIk"
   - id: ratgeber
     title: { de: "Großer Stipendienratgeber (PDF)", en: "Scholarship guide (PDF, German)" }
     text:

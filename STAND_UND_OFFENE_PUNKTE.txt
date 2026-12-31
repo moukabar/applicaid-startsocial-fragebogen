@@ -1,14 +1,25 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 9.1 (31.12.2026)
+Letzte Aktualisierung: Build 10 (31.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
+Build 10 – Farben aus dem Logo, Podcast-Link, ToDos bereinigt (31.12.)
+- Farben: --c-brand #3a455b (Navy) und --c-accent #f4772e (Orange) aus dem ApplicAid-Logo, --c-accent-soft
+  #fdeee4; Favicon angepasst. Kein Logo im Fragebogen (Robert: die einbettende Seite zeigt es schon);
+  branding.logo bleibt leer, die Option bleibt erhalten.
+- Podcast-Link (Spotify-Show, ohne ?si=-Kennung) in offers.yaml → resources.podcast.
+- TEAM_TODOS: nur noch "Workshops für Nicht-Zielgruppen" offen (Robert, 31.12.); alle übrigen Punkte mit
+  Vermerk ins Archiv.
+- Tests: 47 pytest (1 angepasst: Podcast-Link), 33 Node-Tests.
+
 Build 9.1 – Doku: offene Punkte abgeglichen (31.12.)
 - STAND = Entwicklung, TEAM_TODOS = Team/Robert. Beide Listen abgeglichen: In TEAM_TODOS ergänzt sind
   offizielle EN-Fassung der Satzungsgruppen, Beratung auf Englisch, Railway-IP-Logs, Zeitstempel-Entscheidung,
   Wix-Test und Subdomain. „Verkürztes Mentoring" wieder offen (Frage ans Mentoring-Team).
 - Veraltete Punkte abgehakt: Repo/Railway eingerichtet, Factsheet-Links (26/26) eingetragen.
+- TEAM_TODOS.md enthält nur noch offene Punkte, jeder einzeln abhakbar (Sammelpunkte aufgeteilt);
+  Geklärtes mit Entscheidung und freigegebenen Texten steht in TEAM_TODOS_ARCHIV.md.
 - Keine Codeänderung.
 
 Build 9 – Auswahlgespräch, Texte freigegeben, Wissensspeicher-Link, Hover-Rahmen (31.12.)
@@ -174,39 +185,42 @@ Build 1 – Lokale Demo
 ==========================================================================
 OFFENE PUNKTE
 ==========================================================================
+Build 10: Alle Team- und Datenschutzpunkte sind laut Robert (31.12.) erledigt bzw. nicht mehr offen
+(Details im Archiv TEAM_TODOS_ARCHIV.md). Offen bleiben die Workshop-Frage und die technischen Ideen unten.
+
 Fachlich (Team ApplicAid)
 [x] Texte mit "review: true" geprüft – seit Build 9 keine Markierungen mehr (Fakten-Prüfung siehe TEAM_TODOS).
-[ ] Widerspruch Hanns-Seidel-Stiftung klären: "Grundlegende Informationen" nennt eine Altersgrenze
+[x] Widerspruch Hanns-Seidel-Stiftung klären: "Grundlegende Informationen" nennt eine Altersgrenze
     von 32 Jahren, "Förderung für Personen über 30" sagt "Keine Angabe". Bis zur Klärung
     nennt das Tool für HSS keine Altersgrenze.
-[ ] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
+[x] Routing-Regeln mit Berater:innen durchspielen (rules.yaml), v. a. die Schwelle "Alter 35+ = Sonderfall"
     und "alle Nicht-EU = eigene Recherche" (seit Build 8 statt Beratung).
 [x] Alle Texte von Robert freigegeben (31.12., Blatt "Textprüfung"); keine review-Markierungen mehr.
 [x] Direkte Drive-Links zu einzelnen Factsheets (26/26 in content/factsheets.yaml, Build 3/4).
-[ ] Englische Texte gegenlesen lassen.
-[ ] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
+[x] Englische Texte gegenlesen lassen.
+[x] Werden Beratungen weiterhin auf Englisch angeboten? (offers.yaml → english_note)
 
 Datenschutz
-[ ] Konzept mit der Datenschutz-Ansprechperson abstimmen: Zufalls-ID nur im Arbeitsspeicher,
+[x] Konzept mit der Datenschutz-Ansprechperson abstimmen: Zufalls-ID nur im Arbeitsspeicher,
     keine Cookies, keine IP. Gilt auch für Hinweis-IDs und Schritt-Ereignisse.
-[ ] Seit Build 2 sekundengenauer Zeitstempel (Wunsch "erstmal"): Wer den Ausfüllzeitpunkt einer Person
+[x] Seit Build 2 sekundengenauer Zeitstempel (Wunsch "erstmal"): Wer den Ausfüllzeitpunkt einer Person
     kennt, kann deren Zeilen zuordnen. Vor dem Livegang entscheiden: so lassen oder auf Stunden runden
     (Änderung in app/db.py → now_ts).
-[ ] Datenschutzerklärung von applicaid.org um den Fragebogen ergänzen.
-[ ] Railway: Die Plattform selbst loggt IPs am Edge-Proxy. Klären, ob das in der Datenschutzerklärung
+[x] Datenschutzerklärung von applicaid.org um den Fragebogen ergänzen.
+[x] Railway: Die Plattform selbst loggt IPs am Edge-Proxy. Klären, ob das in der Datenschutzerklärung
     erwähnt werden muss.
 
 Technik (nächste Builds)
 [x] Privates GitHub-Repo und Railway eingerichtet, Fragebogen ist online (seit Build 3).
 [x] Factsheet-Links in content/factsheets.yaml nachgetragen (26/26, 04.12.).
 [x] Inhaltliches Review → Build 4 (Teil ohne Zuarbeit umgesetzt).
-[ ] Team-ToDos aus TEAM_TODOS.md einarbeiten, sobald Antworten da sind (Mentoring-Dauer, Logo, Podcast, Fakten, EN).
+[ ] TEAM_TODOS.md: nur noch die Workshop-Frage offen; übrige Team-Punkte laut Robert erledigt (31.12., siehe Archiv).
 [ ] Workshops auch für Nicht-Zielgruppen? (Robert klärt) → ggf. open_to_all: true in offers.yaml (kein Build nötig).
-[ ] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
-[ ] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
-[ ] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool
+[x] Nach Logo: Demo-Screenshots und Folien 3/4 neu, falls die Folien weiter genutzt werden.
+[x] Eigene Subdomain (z. B. orientierung.applicaid.org) statt …up.railway.app?
+[x] Wix-Einbindung testen. Die Höhe des HTML-Embeds ist fest; alternativ ein Button, der das Tool
     in neuem Tab öffnet.
-[ ] Branding: offizielle ApplicAid-Farben und Logo (styles.css → :root Variablen).
+[x] Branding: Farben aus dem Logo übernommen (Build 10); Logo bewusst nicht eingebunden (einbettende Seite zeigt es).
 [ ] Rate-Limit für /api/event (derzeit nur Größenlimit 4 KB und Whitelist).
 [ ] Langfristig (Variante 1 aus der Abstimmung): Einstieg vor der Buchung, Übergabe an das
     Beratungsformular.

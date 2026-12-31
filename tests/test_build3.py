@@ -195,7 +195,8 @@ def test_public_endings_and_empty_podcast(client):
     assert "when" in data["rules"]["self_help"]
     assert "when" in data["rules"]["under_18_result"]
     podcast = next(r for r in data["offers"]["resources"] if r["id"] == "podcast")
-    assert podcast["url"] == ""  # wird ausgeblendet, bis das Team den Link liefert
+    # Build 10: Link vom Team eingetragen (ohne Tracking-Parameter)
+    assert podcast["url"] == "https://open.spotify.com/show/4HSq45nwCVFPUgqwm72gIk"
 
 
 # Build 4: Kontaktzeile ausgeblendet (keine E-Mail-Adresse ausgeliefert), Adresse wenn gesetzt geprüft

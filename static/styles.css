@@ -4,10 +4,10 @@
    offiziellen Farbwerte vorliegen (siehe STAND_UND_OFFENE_PUNKTE.txt).
    ========================================================================== */
 :root {
-  --c-brand: #173a5e;        /* Platzhalter: dunkles Blau */
+  --c-brand: #3a455b;        /* Build 10: Navy aus dem ApplicAid-Logo (vorher Platzhalter #173a5e) */
   --c-brand-ink: #ffffff;
-  --c-accent: #f2a93b;       /* Platzhalter: warmes Orange */
-  --c-accent-soft: #fdf1dc;
+  --c-accent: #f4772e;       /* Build 10: Orange aus dem ApplicAid-Logo (vorher Platzhalter #f2a93b) */
+  --c-accent-soft: #fdeee4;  /* Build 10: helle Fläche passend zum Logo-Orange */
   --c-bg: #f5f6f8;
   --c-card: #ffffff;
   --c-text: #1d2430;
