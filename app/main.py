@@ -115,6 +115,11 @@ def create_app(database_url: str | None = None) -> FastAPI:
         response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
         if request.url.path.startswith(("/api/", "/admin/")):
             response.headers["Cache-Control"] = "no-store"
+        elif request.url.path in ("/", "/embed-test") or request.url.path.startswith("/static/"):
+            # Build 8.1 (entwickelt als 7.1, nie separat deployt): Seite und Skripte bei jedem Aufruf kurz prüfen lassen (ETag → meist 304, kein Download).
+            # Grund: Ohne Anweisung nutzten Browser nach einem Deploy stundenlang alte Dateien (z. B. alter
+            # Fragenzähler); schlimmstenfalls neue app.js mit alter engine.js → leere Seite.
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)

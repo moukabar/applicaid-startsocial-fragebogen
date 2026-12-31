@@ -1,10 +1,17 @@
 APPLICAID STIPENDIEN-ORIENTIERUNG – STAND UND OFFENE PUNKTE
-Letzte Aktualisierung: Build 8 (31.12.2026)
+Letzte Aktualisierung: Build 8.1 (31.12.2026)
 
 ==========================================================================
 STAND
 ==========================================================================
-Build 8 – Empfehlungen neu, weniger Last auf der Beratung (31.12.; deployt zusammen mit 7.1)
+Build 8.1 – Browser-Cache (31.12.; entwickelt als 7.1, nie separat deployt)
+- Fehler: Nach dem Deploy von Build 7 zeigte der Browser noch den alten Fragenzähler. Ursache: Seite und
+  /static/-Dateien hatten keine Cache-Anweisung → Browser nutzten alte Dateien weiter (heuristisches Caching).
+  Lösung: Cache-Control: no-cache für "/", "/embed-test" und /static/* (Prüfung per ETag, meist 304).
+- (Erledigt in Build 8: Sonderfall + konkretes Stipendium zeigt kein Mentoring mehr.)
+- Tests: Test für die Cache-Header (tests/test_api.py), in den 45 pytest-Tests von Build 8 mitgezählt.
+
+Build 8 – Empfehlungen neu, weniger Last auf der Beratung (31.12.)
 - Grundlage: Roberts Tabelle "Ist und Vorschlag" und die Notizen im Blatt "Textprüfung" (Claude Sheets).
 - Fall 2/9 unmöglich: Antwortoptionen "Abgeschickt" und "Auswahlgespräch" nur mit konkretem Stipendium
   (show_if an Optionen, neu: visibleOptions; ausgeblendete Antworten werden verworfen).
@@ -27,13 +34,6 @@ Build 8 – Empfehlungen neu, weniger Last auf der Beratung (31.12.; deployt zus
 - Tests: 45 pytest-Tests (+2 neu, 4 angepasst), 32 Node-Tests (+5 neu, 9 angepasst/ersetzt; Zufallsdurchläufe
   erreichen weiter alle Regeln). Browser-Check mit 7 Durchläufen (U18, Ideen, Mentoring, Recherche, Gespräch,
   kein Stipendium, Frist knapp): keine JS-Fehler, CSV ohne ended/private Angaben.
-
-Build 7.1 – Browser-Cache (31.12.)
-- Fehler: Nach dem Deploy von Build 7 zeigte der Browser noch den alten Fragenzähler. Ursache: Seite und
-  /static/-Dateien hatten keine Cache-Anweisung → Browser nutzten alte Dateien weiter (heuristisches Caching).
-  Lösung: Cache-Control: no-cache für "/", "/embed-test" und /static/* (Prüfung per ETag, meist 304).
-- (Erledigt in Build 8: Sonderfall + konkretes Stipendium zeigt kein Mentoring mehr.)
-- Tests: 43 pytest-Tests (+1), 27 Node-Tests.
 
 Build 7 – Drittes Team-Feedback (29.12.)
 - Selbsthilfe-Ergebnis statt Ausstieg "keine Satzungs-Zielgruppe" (A1): alle Fragen, alle Hinweise, Factsheets,

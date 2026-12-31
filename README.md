@@ -1,4 +1,4 @@
-# ApplicAid – Stipendien-Orientierung (Build 8)
+# ApplicAid – Stipendien-Orientierung (Build 8.1)
 
 Anonymer Orientierungs-Fragebogen (DE/EN) für Stipendieninteressierte. Am Ende steht eine Empfehlung für **Beratung**, **Mentoring** oder einen **Workshop**, dazu Hinweise zur eigenen Situation (z. B. Zweitstudium, Regelstudienzeit, Staatsangehörigkeit). Schwierige Fragen werden direkt erklärt. Die Inhalte stammen aus dem Stipendienratgeber und den Factsheets des Wissensspeichers.
 
@@ -70,7 +70,7 @@ Neue Felder an Empfehlungsregeln:
 
 Optionen können ein eigenes `show_if` haben (`visibleOptions` in `engine.js`): „Abgeschickt“ und „Auswahlgespräch“ gibt es nur mit konkretem Stipendium. Eine ausgeblendete Antwort wird beim Zurückgehen verworfen. Neues Angebot `wissensspeicher` (`open_to_all: true`, `live: false`); als Karte gezeigt, entfällt der gleichnamige Link unter „Zum Weiterlesen“.
 
-**Caching (seit Build 7.1):** `/api/` und `/admin/` werden nie zwischengespeichert (`no-store`). Die Seite und alle Dateien unter `/static/` muss der Browser bei jedem Aufruf kurz prüfen (`no-cache`, über ETag meist eine 304-Antwort ohne Download). So sehen alle nach einem Deploy sofort den neuen Stand.
+**Caching (seit Build 8.1):** `/api/` und `/admin/` werden nie zwischengespeichert (`no-store`). Die Seite und alle Dateien unter `/static/` muss der Browser bei jedem Aufruf kurz prüfen (`no-cache`, über ETag meist eine 304-Antwort ohne Download). So sehen alle nach einem Deploy sofort den neuen Stand.
 
 **Ergebnis als PDF (seit Build 6):** Der Button öffnet den Druckdialog des Browsers („Als PDF sichern“). Das Drucklayout klappt alle Hinweise auf, schreibt Links aus, setzt das Datum oben hin und blendet Buttons aus.
 

@@ -123,3 +123,19 @@ def test_export_csv(client, run_id):
     assert len(done["ts"]) == 19 and done["ts"].startswith(done["day"])
     # Token auch als Query-Parameter
     assert client.get(f"/admin/export.csv?token={ADMIN_TOKEN}").status_code == 200
+
+
+# Build 8.1: Seite und statische Dateien werden nicht ungeprüft aus dem Browser-Cache genommen
+def test_static_files_revalidate(client):
+    for path in ("/", "/static/app.js", "/static/engine.js", "/static/styles.css"):
+        r = client.get(path)
+        assert r.status_code == 200, path
+        assert r.headers.get("cache-control") == "no-cache", path
+    # Nachfrage mit ETag → 304 ohne Inhalt (spart den Download)
+    r = client.get("/static/app.js")
+    etag = r.headers.get("etag")
+    assert etag
+    r2 = client.get("/static/app.js", headers={"If-None-Match": etag})
+    assert r2.status_code == 304 and not r2.content
+    assert client.get("/healthz").headers.get("cache-control") != "no-cache"
+    assert client.post("/api/event", json={}).headers.get("cache-control") == "no-store"

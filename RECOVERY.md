@@ -53,10 +53,10 @@ Sonst: Kopie des Ordners „Fragebogen Website“ aus der Time-Machine-Sicherung
 | CSV hat viel mehr Zeilen als früher | Gewollt: Jede angezeigte Frage trägt jetzt den Antwortstand. Für die Gesamtauswertung nur `complete`-Zeilen filtern. |
 | Detailfragen fehlen | Bei „Weißt du schon sicher, dass du alle Voraussetzungen erfüllst?“ wurde „Ja“ gewählt. Bedingung `details_needed` in `content/rules.yaml`. |
 
-## Alte Version nach Deploy (seit Build 7.1 behoben)
+## Alte Version nach Deploy (seit Build 8.1 behoben)
 | Problem | Lösung |
 |---|---|
-| Nach einem Deploy ist noch der alte Stand zu sehen | Seit Build 7.1 prüft der Browser Seite und Skripte bei jedem Aufruf (`Cache-Control: no-cache`). Falls trotzdem: privates Fenster bzw. Cmd+Shift+R und in Railway prüfen, ob der neueste Deploy aktiv ist. |
+| Nach einem Deploy ist noch der alte Stand zu sehen | Seit Build 8.1 prüft der Browser Seite und Skripte bei jedem Aufruf (`Cache-Control: no-cache`). Falls trotzdem: privates Fenster bzw. Cmd+Shift+R und in Railway prüfen, ob der neueste Deploy aktiv ist. |
 
 ## Selbsthilfe-Ergebnis und Zielgruppe (seit Build 7)
 | Problem | Lösung |
